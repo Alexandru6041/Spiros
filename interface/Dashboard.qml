@@ -482,6 +482,160 @@ Item {
                 }
             }
 
+            Rectangle {
+                id:confirmOverlay
+
+                property bool showCancel: true
+
+                anchors.fill: parent
+                color: "#732a0d16" ///dimmed burgundy
+                visible: false
+                z:100
+
+                property string message: ""
+                property string confirmLabel: "Confirma"
+                property var onConfirm: (function(){})
+
+                function openWith(msg, label, action) {
+                    message = msg
+                    confirmLabel = label
+                    onConfirm = action
+                    showCancel = true
+                    visible = true
+                }
+
+                function openAcknowledge(msg, label, action) {
+                    message = msg
+                    confirmLabel = label
+                    onConfirm = action
+                    showCancel = false
+                    visible = true
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: confirmOverlay.visible =  false
+                }
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 340
+                    radius: 16
+                    color: "#F2EBE2"
+                    height: panelCol.height + 48
+
+                    MouseArea {
+                        anchors.fill: parent
+                    }
+
+                    Column {
+                        id:panelCol
+
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 24
+                        spacing: 14
+
+
+                        ///Dialog Title
+                        Row {
+                            spacing: 10
+
+                            Rectangle {
+                                width: 34
+                                height: 34
+                                radius: 9
+                                color: "#F3DEDE"
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "!"
+                                    color: "#9b2226"
+                                    font.pixelSize: 18
+                                    font.bold: true
+                                }
+                            }
+
+                            Text {
+                                text: confirmOverlay.showCancel ? "Confirmare" : "Atentie"
+                                color: "#2A0D16"
+                                font.pixelSize: 19
+                                font.family: "Georgia"
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
+
+                        ///Message
+                        Text {
+                            width: parent.width
+                            text: confirmOverlay.message
+                            color: "#6E5058"
+                            font.pixelSize: 13
+                            wrapMode: Text.WordWrap
+                            lineHeight: 1.3
+                        }
+
+                        ///Buttons
+                        Row {
+                            anchors.right: parent.right
+                            spacing: 10
+
+                            ///cancel button
+                            Rectangle {
+                                visible: confirmOverlay.showCancel
+                                width: cancelText.width + 32;
+                                height: 36
+                                radius: 9
+
+                                color: "transparent"
+                                border.color: "#C9B8A8"
+                                border.width: 1
+
+                                Text {
+                                    id:cancelText
+                                    anchors.centerIn: parent;
+                                    text: "Anuleaza"
+                                    color: "#6E5058"
+                                    font.pixelSize: 13
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: confirmOverlay.visible = false
+                                }
+                            }
+
+                            ///Confirm
+                            Rectangle {
+                                width: confirmText.width + 32;
+                                height: 36
+                                radius: 9
+                                color: "#4E1826"
+
+                                Text {
+                                    id: confirmText
+                                    anchors.centerIn: parent;
+                                    text: confirmOverlay.confirmLabel
+                                    color: "#ECDAD6"
+                                    font.pixelSize: 13
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        confirmOverlay.onConfirm()
+                                        confirmOverlay.visible = false
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             Component {
                 id:listView
 
@@ -1006,7 +1160,7 @@ Item {
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked:
                                             {
-                                                console.log ("Edit button pressed on artist detail page ")
+                                                console.log ("Edit button pressed on artist " + artist.nume + " detail page ")
                                                 detailRoot.enterEdit()
                                             }
                                         }
@@ -1730,7 +1884,7 @@ Item {
                                     anchors.top: parent.top
                                     anchors.margins: 14
 
-                                    height: Math.max(obsDisplay.height, obsEditBox.height) + 24
+                                    height: (detailRoot.editing ? obsEditBox.height : obsDisplay.height) + 24
 
                                     Text {
                                         text: "OBSERVATII"
@@ -1801,160 +1955,6 @@ Item {
                             }
                         }
                     }
-
-                    Rectangle {
-                        id:confirmOverlay
-
-                        property bool showCancel: true
-
-                        anchors.fill: parent
-                        color: "#732a0d16" ///dimmed burgundy
-                        visible: false
-                        z:100
-
-                        property string message: ""
-                        property string confirmLabel: "Confirma"
-                        property var onConfirm: (function(){})
-
-                        function openWith(msg, label, action) {
-                            message = msg
-                            confirmLabel = label
-                            onConfirm = action
-                            showCancel = true
-                            visible = true
-                        }
-
-                        function openAcknowledge(msg, label, action) {
-                            message = msg
-                            confirmLabel = label
-                            onConfirm = action
-                            showCancel = false
-                            visible = true
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            onClicked: confirmOverlay.visible =  false
-                        }
-
-                        Rectangle {
-                            anchors.centerIn: parent
-                            width: 340
-                            radius: 16
-                            color: "#F2EBE2"
-                            height: panelCol.height + 48
-
-                            MouseArea {
-                                anchors.fill: parent
-                            }
-
-                            Column {
-                                id:panelCol
-
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.top: parent.top
-                                anchors.margins: 24
-                                spacing: 14
-
-
-                                ///Dialog Title
-                                Row {
-                                    spacing: 10
-
-                                    Rectangle {
-                                        width: 34
-                                        height: 34
-                                        radius: 9
-                                        color: "#F3DEDE"
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: "!"
-                                            color: "#9b2226"
-                                            font.pixelSize: 18
-                                            font.bold: true
-                                        }
-                                    }
-
-                                    Text {
-                                        text: confirmOverlay.showCancel ? "Confirmare" : "Atentie"
-                                        color: "#2A0D16"
-                                        font.pixelSize: 19
-                                        font.family: "Georgia"
-                                        anchors.verticalCenter: parent.verticalCenter
-                                    }
-                                }
-
-                                ///Message
-                                Text {
-                                    width: parent.width
-                                    text: confirmOverlay.message
-                                    color: "#6E5058"
-                                    font.pixelSize: 13
-                                    wrapMode: Text.WordWrap
-                                    lineHeight: 1.3
-                                }
-
-                                ///Buttons
-                                Row {
-                                    anchors.right: parent.right
-                                    spacing: 10
-
-                                    ///cancel button
-                                    Rectangle {
-                                        visible: confirmOverlay.showCancel
-                                        width: cancelText.width + 32;
-                                        height: 36
-                                        radius: 9
-
-                                        color: "transparent"
-                                        border.color: "#C9B8A8"
-                                        border.width: 1
-
-                                        Text {
-                                            id:cancelText
-                                            anchors.centerIn: parent;
-                                            text: "Anuleaza"
-                                            color: "#6E5058"
-                                            font.pixelSize: 13
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: confirmOverlay.visible = false
-                                        }
-                                    }
-
-                                    ///Confirm
-                                    Rectangle {
-                                        width: confirmText.width + 32;
-                                        height: 36
-                                        radius: 9
-                                        color: "#4E1826"
-
-                                        Text {
-                                            id: confirmText
-                                            anchors.centerIn: parent;
-                                            text: confirmOverlay.confirmLabel
-                                            color: "#ECDAD6"
-                                            font.pixelSize: 13
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                confirmOverlay.onConfirm()
-                                                confirmOverlay.visible = false
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
                 }
             }
 
@@ -1979,21 +1979,703 @@ Item {
                 }
             }
 
+
+            ///TODO: COLABORATOR VIEW
             Component {
                 id: colaboratorDetailView
 
                 Rectangle {
+                    id: colaboratorDetailRoot
                     color: "#F2EBE2"
 
-                    Text {
-                        anchors.centerIn: parent
-                        text: "Colaborator detail: " + colaboratorRoot.selectedId
+                    property var info: {
+                        infoReload
+                        return dashboard.colaboratorRepo ? dashboard.colaboratorRepo.getArtistInfo(colaboratorRoot.selectedId) : []
                     }
 
-                    MouseArea {
+                    property var contracts: dashboard.colaboratorRepo ? dashboard.colaboratorRepo.getArtistContracts(colaboratorRoot.selectedId) : []
+                    property var representations: dashboard.colaboratorRepo ? dashboard.colaboratorRepo.getRepresentations(colaboratorRoot.selectedId) : []
+                    property var person: info.length > 0 ? info[0] : ({})
+
+                    property bool editing: false
+
+                    property int infoReload: 0
+
+                    property string editNume: ""
+                    property string editAdresa: ""
+                    property string editObservatii: ""
+
+
+                    function enterEdit() {
+                        editNume = person.nume ? person.nume : ""
+                        editAdresa = person.adresa ? person.adresa : ""
+                        editObservatii = person.observatii ? person.observatii : ""
+
+                        editing = true
+                    }
+
+                    function cancelEdit() {
+                        editing = false
+                    }
+
+                    function saveEdit() {
+                        dashboard.colaboratorRepo.updateArtist(colaboratorRoot.selectedId, editNume, editCUI, editAdresa, editObservatii)
+                        editing = false
+                        infoReload++
+                    }
+
+
+                    ScrollView {
+                        id: colaboratorDetailScroll
                         anchors.fill: parent
-                        onClicked: {
-                            colaboratorRoot.selectedId = -1
+                        clip: true
+                        contentWidth: availableWidth
+                        ScrollBar.vertical.policy: ScrollBar.AlwaysOff
+                        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+
+
+                        Column {
+                            width: colaboratorDetailScroll.availableWidth
+                            leftPadding: 30
+                            rightPadding: 40
+                            topPadding: 20
+                            bottomPadding: 30
+                            spacing: 16
+
+
+                            ///Top-bar buttons
+                            Item {
+                                width: parent.width - 70
+                                height: 30
+
+                                Text {
+                                    text: "< Inapoi"
+                                    color: "#8A6B70"
+                                    font.pixelSize: 13
+                                    anchors.left: parent.left
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: colaboratorRoot.selectedId = -1
+                                    }
+                                }
+
+                                Row {
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 8
+
+                                    Rectangle {
+                                        visible:!colaboratorDetailRoot.editing
+                                        width: 90
+                                        height: 30
+                                        radius: 6
+
+                                        color: "transparent"
+                                        border.color: "#C9B8A8"
+                                        border.width: 1
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "Editează"
+                                            color: "#6E5058"
+                                            font.pixelSize: 12
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent;
+                                            cursorShape: Qt.PointingHandCursor;
+                                            onClicked: {
+                                                console.log("Edit button pressed on colaborator " + person.nume + " detail page.")
+                                                colaboratorDetailRoot.enterEdit()
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        visible: !colaboratorDetailRoot.editing
+                                        width: 90;
+                                        height: 30;
+                                        radius: 6
+
+                                        property bool isActive: person.activ === "t" || person.activ === "true"
+
+                                        color: "transparent"
+                                        border.color: isActive ? "#C9B8A8" : "#2d6a4f"
+                                        border.width: 1
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: parent.isActive ? "Inactiv" : "Restabileste"
+                                            color: parent.isActive ? "#6E5058" : "#2d6a4f"
+                                            font.pixelSize: 12
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+
+                                            onClicked: {
+                                                if (parent.isActive) {
+                                                    console.log ("Inactive button pressed on " + person.nume  + "'s detail page.")
+
+                                                    confirmOverlay.openWith(
+                                                        "Sigur vreti sa marcati acest colaborator ca inactiv?\n" + person.nume + " va fi ascuns din lista.\nDupa confirmare veti fi redirectionat catre pagina 'Colaboratori'",
+                                                        "Seteaza inactiv",
+
+                                                        function() {
+                                                            dashboard.colaboratorRepo.setInactive(colaboratorRoot.selectedId)
+                                                            colaboratorRoot.reloadFlag++
+                                                            colaboratorRoot.selectedId = -1
+                                                        }
+                                                    )
+                                                } else {
+                                                    console.log ("Inactive button pressed on " + person.nume  + "'s detail page.")
+                                                    confirmOverlay.openWith(
+                                                        "Sigur vreti sa restabiliti acest colaborator?\n" + person.nume + " va reaparea în lista.\nDupa confirmare veti fi redirectionat catre pagina 'Colaboratori'",
+                                                        "Restabileste",
+
+                                                        function() {
+                                                            dashboard.colaboratorRepo.setActive(colaboratorRoot.selectedId)
+                                                            colaboratorRoot.reloadFlag++
+                                                            colaboratorRoot.selectedId = -1
+                                                        }
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    ///Delete Button View Mode
+                                    Rectangle {
+                                        visible: !colaboratorDetailRoot.editing
+                                        width: 90
+                                        height: 30
+                                        radius: 6
+
+                                        color: "transparent"
+                                        border.color: "#D9A9A9"
+                                        border.width: 1
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "Sterge"
+                                            color: "#9B2226"
+                                            font.pixelSize: 12
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+
+                                            onClicked: {
+                                                console.log("DELETE button pressed on colaborator " + person.nume + " detail page.")
+
+                                                function joinSi(arr) { ///Joining parti[] with a 'si' before the last member for gramatical purposes.
+                                                    if(arr.length === 0)
+                                                        return ""
+                                                    if(arr.length === 1)
+                                                        return arr[0]
+
+                                                    return arr.slice(0, -1).join(", ") + " si " + arr[arr.length - 1]
+                                                }
+
+                                                var d = dashboard.colaboratorRepo.getDependencies(colaboratorRoot.selectedId)[0]
+                                                var total = Number(d.nr_piese) + Number(d.nr_contracte)
+                                                          + Number(d.nr_semnate) + Number(d.nr_reprezentari)
+
+                                                if(total === 0) {
+                                                    confirmOverlay.openWith(
+                                                        "Sigur vreti sa stergeti definitiv colaboratorul " + person.nume + "?\nAceasta actiune este permanenta si nu poate fi anulata.",
+                                                        "Sterge definitiv",
+                                                        function() {
+                                                            dashboard.colaboratorRepo.deleteArtist(colaboratorRoot.selectedId)
+                                                            colaboratorRoot.reloadFlag++
+                                                            colaboratorRoot.selectedId = -1
+                                                        }
+                                                    )
+                                                } else {
+                                                    var parti = []
+                                                    var isActive = person.activ === "t" || person.activ === "true"
+
+                                                    if(Number(d.nr_contracte) > 0)
+                                                        parti.push(d.nr_contracte + ((Number(d.nr_contracte) === 1) ? " contract asociat" : " contracte asociate"))
+                                                    if(Number(d.nr_semnate) > 0)
+                                                        parti.push(d.nr_semnate + ((Number(d.nr_semnate) === 1) ? " contract semnat" : " contracte semnate"))
+                                                    if(Number(d.nr_reprezentari) > 0)
+                                                        parti.push(d.nr_reprezentari + ((Number(d.nr_reprezentari) === 1) ? " pozitie de reprezentant intr-un SRL" : " pozitii de reprezentant in SRL-uri"))
+
+                                                    if(isActive) {
+                                                        confirmOverlay.openWith(
+                                                            person.nume + " nu poate fi sters/stearsa, deoarece are " + joinSi(parti) + ".\nColaboratorul poate fi dezactivat, datele acestuia fiind pastrate in siguranta.",
+                                                            "Seteaza inactiv",
+                                                            function() {
+                                                                dashboard.colaboratorRepo.setInactive(colaboratorRoot.selectedId)
+                                                                colaboratorRoot.reloadFlag++
+                                                                colaboratorRoot.selectedId = -1
+                                                            }
+                                                        )
+                                                    } else {
+                                                        confirmOverlay.openAcknowledge(
+                                                            person.nume + " nu poate fi sters/stearsa, deoarece are " + joinSi(parti) + ".\n" + person.nume + " este deja inactiv.",
+                                                            "Am inteles",
+                                                            function() {}
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    ///EDIT MODE: Save BUTTON
+                                    Rectangle {
+                                        visible: colaboratorDetailRoot.editing
+                                        width: 90
+                                        height: 30
+                                        radius: 6
+                                        color: "#4E1826"
+
+                                        Text {
+                                            anchors.centerIn: parent
+
+                                            text: "Salveaza"
+                                            color: "#ECDAD6"
+                                            font.pixelSize: 12
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+
+                                            onClicked: {
+                                                console.log("The following edits were saved for colaborator " + person.nume + "\n\tNume: " + colaboratorDetailRoot.editNume + "\n\tAdresa: " + colaboratorDetailRoot.editAdresa + "\n\tCUI: " + colaboratorDetailRoot.editCUI + "\n\tObservatii: " + colaboratorDetailRoot.editObservatii)
+                                                colaboratorDetailRoot.saveEdit()
+                                            }
+                                        }
+                                    }
+
+                                    ///EDIT MODE: Cancel button
+                                    Rectangle {
+                                        visible: colaboratorDetailRoot.editing
+                                        width: 90
+                                        height: 30
+                                        radius: 6
+
+                                        color: "transparent"
+                                        border.color: "#C9B8A8"
+                                        border.width: 1
+
+                                        Text {
+                                            anchors.centerIn: parent
+
+                                            text: "Anuleaza"
+                                            color: "#6E5058"
+                                            font.pixelSize: 12
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+
+                                            onClicked: {
+                                                console.log("Edits for colaborator " + colaboratorDetailRoot.editNume + " have been canceled")
+                                                colaboratorDetailRoot.cancelEdit()
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            ///Colaborator Header
+                            Row {
+                                spacing: 14
+
+                                Rectangle {
+                                    width: 52
+                                    height: 52
+                                    radius: 26
+                                    color: "#E8D3D0"
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: person.nume ? person.nume.charAt(0).toUpperCase() : "?"
+                                        color: "#5A1F2C"
+                                        font.pixelSize: 19
+                                        font.family: "Georgia"
+                                    }
+                                }
+
+                                Column {
+                                    spacing: 2
+
+                                    Row {
+                                        spacing: 9
+
+                                        Item {
+                                            width: colaboratorDetailRoot.editing ? 280 : 195
+                                            height: 40
+
+                                            ///VIEW-ONLY
+                                            Text {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: person.nume ? person.nume : "(necunoscut)"
+                                                color: "#2A0D16"
+                                                font.pixelSize: 24
+                                                font.family: "Georgia"
+                                                opacity: colaboratorDetailRoot.editing ? 0 : 1
+                                                visible: opacity > 0
+                                                Behavior on opacity {
+                                                    NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
+                                                }
+                                            }
+
+                                            ///EDITING
+                                            Rectangle {
+                                                anchors.fill: parent
+                                                radius: 7
+                                                color: "#ffffff"
+                                                border.color: "#A04A5E"
+                                                border.width: 1.5
+                                                opacity: colaboratorDetailRoot.editing ? 1 : 0
+                                                visible: opacity > 0
+                                                Behavior on opacity {
+                                                    NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
+                                                }
+
+                                                TextField {
+                                                    anchors.fill: parent
+                                                    anchors.margins: 3
+                                                    anchors.leftMargin: 10
+                                                    text: colaboratorDetailRoot.editNume
+                                                    font.pixelSize: 20
+                                                    font.family: "Georgia"
+                                                    color: "#2A0D16"
+                                                    background: null
+                                                    verticalAlignment: TextInput.AlignVCenter
+                                                    enabled: colaboratorDetailRoot.editing
+                                                    onTextChanged: colaboratorDetailRoot.editNume = text
+                                                }
+                                            }
+                                        }
+
+                                        ///Type Badge
+                                        Rectangle {
+                                            width: badgeText.width + 16
+                                            height: 20
+                                            radius: 10
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            color: person.tip_afisat === "SRL" ? "#D0DAE0" : (person.tip_afisat === "Artist" ? "#E3D0D5" : "#DAE0D0")
+
+                                            Text {
+                                                id: badgeText
+                                                anchors.centerIn: parent
+                                                text: person.tip_afisat ? person.tip_afisat : "STATUS MISMATCH"
+                                                font.pixelSize: 10
+                                                color: person.tip_afisat === "SRL" ? "#2C4A5A" : (person.tip_afisat === "Artist" ? "#7A2438" : "#3A4A2C")
+                                            }
+                                        }
+                                    }
+
+                                    ///Summary line
+                                    Text {
+                                        text: representations.length + (representations.length === 1 ? " reprezentare · " : " reprezentari · ")
+                                            + contracts.length + (contracts.length === 1 ? " contract" : " contracte")
+                                        color: "#8A6B70"
+                                        font.pixelSize: 14
+                                    }
+
+                                    ///Adresa line
+                                    Item {
+                                        width: 400
+                                        height: colaboratorDetailRoot.editing ? 28 : adresaText.height
+
+                                        ///VIEW MODE
+                                        Text {
+                                            id: adresaText
+                                            text: person.adresa ? "Adresa: " + person.adresa : ""
+                                            color: "#A8998A"
+                                            font.pixelSize: 11
+                                            opacity: colaboratorDetailRoot.editing ? 0 : 1
+                                            visible: opacity > 0 && !!person.adresa
+                                            Behavior on opacity {
+                                                NumberAnimation { duration: 200;
+                                                    easing.type: Easing.InOutQuad
+                                                }
+                                            }
+                                        }
+
+                                        ///EDIT MODE
+                                        Rectangle {
+                                            width: 230
+                                            height: 28
+                                            radius: 6
+                                            color: "#ffffff"
+                                            border.color: "#A04A5E"
+                                            border.width: 1
+                                            opacity: colaboratorDetailRoot.editing ? 1 : 0
+                                            visible: opacity > 0
+                                            Behavior on opacity {
+                                                NumberAnimation { duration: 200;
+                                                    easing.type: Easing.InOutQuad
+                                                }
+                                            }
+
+                                            TextField {
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 8
+                                                text: colaboratorDetailRoot.editAdresa
+                                                placeholderText: "Adresa"
+                                                placeholderTextColor: "#B8A99A"
+                                                font.pixelSize: 11
+                                                color: "#2A0D16"
+                                                background: null
+                                                verticalAlignment: TextInput.AlignVCenter
+                                                enabled: colaboratorDetailRoot.editing
+                                                onTextChanged: colaboratorDetailRoot.editAdresa = text
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            ///Representations panel (prominent)
+                            Rectangle {
+                                width: parent.width - 70
+                                height: repColumn.height + 32
+                                radius: 10
+                                color: "#ffffff"
+                                border.color: "#E3D5C8"
+                                border.width: 1
+
+                                Column {
+                                    id: repColumn
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.top: parent.top
+                                    anchors.margins: 16
+                                    spacing: 4
+
+                                    Text {
+                                        text: "REPREZINTA"
+                                        color: "#8A6B70"
+                                        font.pixelSize: 11
+                                        font.letterSpacing: 0.5
+                                        bottomPadding: 8
+                                    }
+
+                                    Text {
+                                        visible: representations.length === 0
+                                        text: "Nu reprezinta nicio societate comerciala."
+                                        color: "#A8998A"
+                                        font.pixelSize: 13
+                                    }
+
+                                    Repeater {
+                                        model: representations
+
+                                        Rectangle {
+                                            width: repColumn.width
+                                            height: 44
+                                            color: "transparent"
+
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                spacing: 12
+
+                                                ///SRL icon
+                                                Rectangle {
+                                                    Layout.preferredWidth: 30
+                                                    Layout.preferredHeight: 30
+                                                    radius: 7
+                                                    color: "#D0DAE0"
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: modelData.srl_nume ? modelData.srl_nume.charAt(0).toUpperCase() : "?"
+                                                        color: "#2C4A5A"
+                                                        font.pixelSize: 13
+                                                        font.family: "Georgia"
+                                                    }
+                                                }
+
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: modelData.srl_nume
+                                                    color: "#2A0D16"
+                                                    font.pixelSize: 14
+                                                    elide: Text.ElideRight
+                                                }
+
+                                                Text {
+                                                    visible: !!modelData.functie
+                                                    text: modelData.functie ? modelData.functie : ""
+                                                    color: "#8A6B70"
+                                                    font.pixelSize: 12
+                                                }
+                                            }
+
+                                            ///Separator, skipped after the last row
+                                            Rectangle {
+                                                visible: index < representations.length - 1
+                                                anchors.bottom: parent.bottom
+                                                width: parent.width
+                                                height: 0.5
+                                                color: "#EFE5DA"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            ///Contracts panel
+                            Rectangle {
+                                width: parent.width - 70
+                                height: contractColumn.height + 32
+                                radius: 10
+                                color: "#ffffff"
+                                border.color: "#E3D5C8"
+                                border.width: 1
+
+                                Column {
+                                    id: contractColumn
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.top: parent.top
+                                    anchors.margins: 16
+                                    spacing: 4
+
+                                    Text {
+                                        text: "CONTRACTE"
+                                        color: "#8A6B70"
+                                        font.pixelSize: 11
+                                        font.letterSpacing: 0.5
+                                        bottomPadding: 8
+                                    }
+
+                                    Text {
+                                        visible: contracts.length === 0
+                                        text: "Niciun contract asociat."
+                                        color: "#A8998A"
+                                        font.pixelSize: 13
+                                    }
+
+                                    Repeater {
+                                        model: contracts
+
+                                        Rectangle {
+                                            width: contractColumn.width
+                                            height: 40
+                                            color: "transparent"
+
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                spacing: 12
+
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: modelData.numar
+                                                    color: "#2A0D16"
+                                                    font.pixelSize: 14
+                                                    elide: Text.ElideRight
+                                                }
+
+                                                Text {
+                                                    text: modelData.valoare
+                                                        ? (modelData.valoare + " " + modelData.moneda)
+                                                        : (modelData.referinta_factura ? "Document Contabil " + modelData.referinta_factura : "Documentul Contabil nu a putut fi gasit")
+                                                    color: "#8A6B70"
+                                                    font.pixelSize: 12
+                                                }
+                                            }
+
+                                            Rectangle {
+                                                visible: index < contracts.length - 1
+                                                anchors.bottom: parent.bottom
+                                                width: parent.width
+                                                height: 0.5
+                                                color: "#EFE5DA"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            ///Observatii panel
+                            Rectangle {
+                                width: parent.width - 70
+                                height: obsContent.height + 28
+                                radius: 10
+                                color: "#ffffff"
+                                border.color: "#E3D5C8"
+                                border.width: 1
+
+                                visible: colaboratorDetailRoot.editing || (person.observatii ? true : false)
+
+                                Item {
+                                    id: obsContent
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.top: parent.top
+                                    anchors.margins: 14
+
+                                    height: (colaboratorDetailRoot.editing ? obsEditBox.height : obsDisplay.height) + 20
+
+                                    Text {
+                                        id: obsLabel
+                                        text: "OBSERVATII"
+                                        color: "#8A6B70"
+                                        font.pixelSize: 10
+                                        font.letterSpacing: 0.5
+                                    }
+
+                                    ///VIEW MODE
+                                    Text {
+                                        id: obsDisplay
+                                        anchors.top: obsLabel.bottom
+                                        anchors.topMargin: 10
+                                        width: parent.width
+                                        text: person.observatii ? person.observatii : ""
+                                        color: "#6E5058"
+                                        font.pixelSize: 13
+                                        wrapMode: Text.WordWrap
+                                        opacity: colaboratorDetailRoot.editing ? 0 : 1
+                                        visible: opacity > 0
+                                        Behavior on opacity {
+                                            NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
+                                        }
+                                    }
+
+                                    ///EDIT MODE
+                                    Rectangle {
+                                        id: obsEditBox
+                                        anchors.top: obsLabel.bottom
+                                        anchors.topMargin: 10
+                                        width: parent.width
+                                        height: 70
+                                        radius: 7
+                                        color: "#ffffff"
+                                        border.color: "#A04A5E"
+                                        border.width: 1
+                                        opacity: colaboratorDetailRoot.editing ? 1 : 0
+                                        visible: opacity > 0
+                                        Behavior on opacity {
+                                            NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
+                                        }
+
+                                        TextArea {
+                                            anchors.fill: parent
+                                            anchors.margins: 6
+                                            text: colaboratorDetailRoot.editObservatii
+                                            font.pixelSize: 13
+                                            color: "#2A0D16"
+                                            wrapMode: TextArea.Wrap
+                                            background: null
+                                            enabled: colaboratorDetailRoot.editing
+                                            onTextChanged: colaboratorDetailRoot.editObservatii = text
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
