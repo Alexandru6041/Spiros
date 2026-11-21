@@ -1,0 +1,1 @@
+DELETE FROM Reprezentanti WHERE firma_id = $1 AND reprezentant_id = $2;

@@ -1962,20 +1962,952 @@ Item {
                 id: srlDetailView
 
                 Rectangle {
+                    id: srlDetailRoot
                     color: "#F2EBE2"
 
-                    Text {
-                        anchors.centerIn: parent
-                        text: "SRL detail: " + colaboratorRoot.selectedId
+                    property int infoReload: 0
+                    property int repsReload: 0
+
+                    property var info: {
+                        infoReload
+                        return dashboard.colaboratorRepo ? dashboard.colaboratorRepo.getArtistInfo(colaboratorRoot.selectedId) : []
+                    }
+                    property var srl: info.length > 0 ? info[0] : ({})
+
+                    property var representatives: {
+                        repsReload
+                        return dashboard.colaboratorRepo ? dashboard.colaboratorRepo.getSrlRepresentatives(colaboratorRoot.selectedId) : []
+                    }
+                    property var eligiblePersons: {
+                        repsReload
+                        return dashboard.colaboratorRepo ? dashboard.colaboratorRepo.getEligiblePersons(colaboratorRoot.selectedId) : []
+                    }
+                    property var contracts: dashboard.colaboratorRepo ? dashboard.colaboratorRepo.getSrlContracts(colaboratorRoot.selectedId) : []
+
+                    property bool editing: false
+                    property bool addingRep: false
+
+                    property string editNume: ""
+                    property string editCUI: ""
+                    property string editAdresa: ""
+                    property string editObservatii: ""
+
+                    function enterEdit() {
+                        editNume = srl.nume ? srl.nume : ""
+                        editCUI = srl.cui ? srl.cui : ""
+                        editAdresa = srl.adresa ? srl.adresa : ""
+                        editObservatii = srl.observatii ? srl.observatii : ""
+                        editing = true
                     }
 
-                    MouseArea {
+                    function cancelEdit() {
+                        editing = false
+                    }
+
+                    function saveEdit() {
+                        dashboard.colaboratorRepo.updateArtist(colaboratorRoot.selectedId, editNume, editCUI, editAdresa, editObservatii)
+                        editing = false
+                        infoReload++
+                    }
+
+                    function addRepresentative(personId, functie) {
+                        dashboard.colaboratorRepo.addRepresentative(colaboratorRoot.selectedId, personId, functie)
+                        addingRep = false
+                        repsReload++
+                        colaboratorRoot.reloadFlag++
+                    }
+
+                    function removeRepresentative(personId) {
+                        dashboard.colaboratorRepo.removeRepresentative(colaboratorRoot.selectedId, personId)
+                        repsReload++
+                        colaboratorRoot.reloadFlag++
+                    }
+
+                    function openPerson(personId, tipAfisat) {
+                        colaboratorRoot.selectedType = tipAfisat
+                        colaboratorRoot.selectedId = personId
+                    }
+
+                    ScrollView {
+                        id: srlDetailScroll
                         anchors.fill: parent
-                        onClicked: {
-                            colaboratorRoot.selectedId = -1
+                        clip: true
+                        contentWidth: availableWidth
+                        ScrollBar.vertical.policy: ScrollBar.AlwaysOff
+                        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+
+                        Column {
+                            id: srlColumn
+                            width: srlDetailScroll.availableWidth
+                            leftPadding: 30
+                            rightPadding: 40
+                            topPadding: 20
+                            bottomPadding: 30
+                            spacing: 16
+
+                            ///Top-bar buttons
+                            Item {
+                                width: parent.width - 70
+                                height: 30
+
+                                Text {
+                                    text: "< Inapoi"
+                                    color: "#8A6B70"
+                                    font.pixelSize: 13
+                                    anchors.left: parent.left
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: colaboratorRoot.selectedId = -1
+                                    }
+                                }
+
+                                Row {
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 8
+
+                                    ///Edit
+                                    Rectangle {
+                                        visible: !srlDetailRoot.editing
+                                        width: 90; height: 30; radius: 6
+                                        color: "transparent"
+                                        border.color: "#C9B8A8"; border.width: 1
+                                        Text { anchors.centerIn: parent; text: "Editeaza"; color: "#6E5058"; font.pixelSize: 12 }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: srlDetailRoot.enterEdit()
+                                        }
+                                    }
+
+                                    ///Archive / restore
+                                    Rectangle {
+                                        visible: !srlDetailRoot.editing
+                                        width: 90; height: 30; radius: 6
+                                        property bool isActive: srl.activ === "t" || srl.activ === "true"
+                                        color: "transparent"
+                                        border.color: isActive ? "#C9B8A8" : "#2D6A4F"; border.width: 1
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: parent.isActive ? "Inactiv" : "Restabileste"
+                                            color: parent.isActive ? "#6E5058" : "#2D6A4F"
+                                            font.pixelSize: 12
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                if(parent.isActive) {
+                                                    confirmOverlay.openWith(
+                                                        "Sigur vreti sa marcati aceasta societate ca inactiva?\n" + srl.nume + " va fi ascunsa din lista.\nDupa confirmare veti fi redirectionat catre pagina 'Colaboratori'",
+                                                        "Seteaza inactiv",
+                                                        function() {
+                                                            dashboard.colaboratorRepo.setInactive(colaboratorRoot.selectedId)
+                                                            colaboratorRoot.reloadFlag++
+                                                            colaboratorRoot.selectedId = -1
+                                                        })
+                                                } else {
+                                                    confirmOverlay.openWith(
+                                                        "Sigur vreti sa restabiliti aceasta societate?\n" + srl.nume + " va reaparea in lista.\nDupa confirmare veti fi redirectionat catre pagina 'Colaboratori'",
+                                                        "Restabileste",
+                                                        function() {
+                                                            dashboard.colaboratorRepo.setActive(colaboratorRoot.selectedId)
+                                                            colaboratorRoot.reloadFlag++
+                                                            colaboratorRoot.selectedId = -1
+                                                        })
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    ///Delete
+                                    Rectangle {
+                                        visible: !srlDetailRoot.editing
+                                        width: 90; height: 30; radius: 6
+                                        color: "transparent"
+                                        border.color: "#D9A9A9"; border.width: 1
+                                        Text { anchors.centerIn: parent; text: "Sterge"; color: "#9B2226"; font.pixelSize: 12 }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                function joinSi(arr) {
+                                                    if(arr.length === 0) return ""
+                                                    if(arr.length === 1) return arr[0]
+                                                    return arr.slice(0, -1).join(", ") + " si " + arr[arr.length - 1]
+                                                }
+
+                                                var d = dashboard.colaboratorRepo.getSrlDependencies(colaboratorRoot.selectedId)[0]
+                                                var nReps = Number(d.nr_reprezentanti)
+                                                var nSemnate = Number(d.nr_semnate)
+                                                var nContracte = Number(d.nr_contracte)
+                                                var total = nReps + nSemnate + nContracte
+
+                                                if(total === 0) {
+                                                    confirmOverlay.openWith(
+                                                        "Sigur vreti sa stergeti definitiv societatea " + srl.nume + "?\nAceasta actiune este permanenta si nu poate fi anulata.",
+                                                        "Sterge definitiv",
+                                                        function() {
+                                                            dashboard.colaboratorRepo.deleteArtist(colaboratorRoot.selectedId)
+                                                            colaboratorRoot.reloadFlag++
+                                                            colaboratorRoot.selectedId = -1
+                                                        })
+                                                    return
+                                                }
+
+                                                var parti = []
+                                                if(nReps > 0) parti.push(nReps + (nReps === 1 ? " reprezentant" : " reprezentanti"))
+                                                if(nSemnate > 0) parti.push(nSemnate + (nSemnate === 1 ? " contract semnat" : " contracte semnate"))
+                                                if(nContracte > 0) parti.push(nContracte + (nContracte === 1 ? " contract asociat" : " contracte asociate"))
+
+                                                var isActive = srl.activ === "t" || srl.activ === "true"
+                                                if(isActive) {
+                                                    confirmOverlay.openWith(
+                                                        srl.nume + " nu poate fi stearsa, deoarece are " + joinSi(parti) + ".\nSocietatea poate fi dezactivata, datele fiind pastrate in siguranta.",
+                                                        "Seteaza inactiv",
+                                                        function() {
+                                                            dashboard.colaboratorRepo.setInactive(colaboratorRoot.selectedId)
+                                                            colaboratorRoot.reloadFlag++
+                                                            colaboratorRoot.selectedId = -1
+                                                        })
+                                                } else {
+                                                    confirmOverlay.openAcknowledge(
+                                                        srl.nume + " nu poate fi stearsa, deoarece are " + joinSi(parti) + ".\n" + srl.nume + " este deja inactiva.",
+                                                        "Am inteles",
+                                                        function() {})
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    ///Save
+                                    Rectangle {
+                                        visible: srlDetailRoot.editing
+                                        width: 90; height: 30; radius: 6
+                                        color: "#4E1826"
+                                        Text { anchors.centerIn: parent; text: "Salveaza"; color: "#ECDAD6"; font.pixelSize: 12 }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: srlDetailRoot.saveEdit()
+                                        }
+                                    }
+
+                                    ///Cancel
+                                    Rectangle {
+                                        visible: srlDetailRoot.editing
+                                        width: 90; height: 30; radius: 6
+                                        color: "transparent"
+                                        border.color: "#C9B8A8"; border.width: 1
+                                        Text { anchors.centerIn: parent; text: "Anuleaza"; color: "#6E5058"; font.pixelSize: 12 }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: srlDetailRoot.cancelEdit()
+                                        }
+                                    }
+                                }
+                            }
+
+                            ///Header
+                            Row {
+                                spacing: 14
+
+                                ///Square SRL avatar
+                                Rectangle {
+                                    width: 52
+                                    height: 52
+                                    radius: 10
+                                    color: "#D0DAE0"
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: srl.nume ? srl.nume.charAt(0).toUpperCase() : "?"
+                                        color: "#2C4A5A"
+                                        font.pixelSize: 19
+                                        font.family: "Georgia"
+                                    }
+                                }
+
+                                Column {
+                                    spacing: 2
+
+                                    Row {
+                                        spacing: 9
+
+                                        Item {
+                                            width: srlDetailRoot.editing ? 320 : nameDisplay.implicitWidth
+                                            height: 40
+
+                                            ///VIEW-ONLY
+                                            Text {
+                                                id: nameDisplay
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: srl.nume ? srl.nume : "(necunoscut)"
+                                                color: "#2A0D16"
+                                                font.pixelSize: 24
+                                                font.family: "Georgia"
+                                                opacity: srlDetailRoot.editing ? 0 : 1
+                                                visible: opacity > 0
+                                                Behavior on opacity {
+                                                    NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
+                                                }
+                                            }
+
+                                            ///EDITING
+                                            Rectangle {
+                                                anchors.fill: parent
+                                                radius: 7
+                                                color: "#ffffff"
+                                                border.color: "#A04A5E"
+                                                border.width: 1.5
+                                                opacity: srlDetailRoot.editing ? 1 : 0
+                                                visible: opacity > 0
+                                                Behavior on opacity {
+                                                    NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
+                                                }
+
+                                                TextField {
+                                                    anchors.fill: parent
+                                                    anchors.margins: 3
+                                                    anchors.leftMargin: 10
+                                                    text: srlDetailRoot.editNume
+                                                    font.pixelSize: 20
+                                                    font.family: "Georgia"
+                                                    color: "#2A0D16"
+                                                    background: null
+                                                    verticalAlignment: TextInput.AlignVCenter
+                                                    enabled: srlDetailRoot.editing
+                                                    onTextChanged: srlDetailRoot.editNume = text
+                                                }
+                                            }
+                                        }
+
+                                        ///SRL type badge
+                                        Rectangle {
+                                            width: badgeText.width + 16
+                                            height: 20
+                                            radius: 10
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            color: "#D0DAE0"
+
+                                            Text {
+                                                id: badgeText
+                                                anchors.centerIn: parent
+                                                text: "SRL"
+                                                font.pixelSize: 10
+                                                color: "#2C4A5A"
+                                            }
+                                        }
+                                    }
+
+                                    ///Summary line
+                                    Text {
+                                        text: representatives.length + (representatives.length === 1 ? " reprezentant · " : " reprezentanti · ")
+                                            + contracts.length + (contracts.length === 1 ? " contract" : " contracte")
+                                        color: "#8A6B70"
+                                        font.pixelSize: 14
+                                    }
+
+                                    ///CUI + Adresa — prominent for a company
+                                    Item {
+                                        width: 420
+                                        height: srlDetailRoot.editing ? 28 : cuiRow.height
+
+                                        ///VIEW MODE
+                                        Row {
+                                            id: cuiRow
+                                            spacing: 16
+                                            opacity: srlDetailRoot.editing ? 0 : 1
+                                            visible: opacity > 0 && (!!srl.cui || !!srl.adresa)
+                                            Behavior on opacity {
+                                                NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
+                                            }
+
+                                            Text {
+                                                visible: !!srl.cui
+                                                text: "CUI: " + (srl.cui ? srl.cui : "")
+                                                color: "#6E5058"
+                                                font.pixelSize: 12
+                                            }
+                                            Text {
+                                                visible: !!srl.adresa
+                                                text: "Adresa: " + (srl.adresa ? srl.adresa : "")
+                                                color: "#6E5058"
+                                                font.pixelSize: 12
+                                            }
+                                        }
+
+                                        ///EDIT MODE
+                                        Row {
+                                            spacing: 10
+                                            opacity: srlDetailRoot.editing ? 1 : 0
+                                            visible: opacity > 0
+                                            Behavior on opacity {
+                                                NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
+                                            }
+
+                                            Rectangle {
+                                                width: 150
+                                                height: 28
+                                                radius: 6
+                                                color: "#ffffff"
+                                                border.color: "#A04A5E"
+                                                border.width: 1
+
+                                                TextField {
+                                                    anchors.fill: parent
+                                                    anchors.leftMargin: 8
+                                                    text: srlDetailRoot.editCUI
+                                                    placeholderText: "CUI"
+                                                    placeholderTextColor: "#B8A99A"
+                                                    background: null
+                                                    font.pixelSize: 11
+                                                    color: "#2A0D16"
+                                                    verticalAlignment: TextInput.AlignVCenter
+                                                    enabled: srlDetailRoot.editing
+                                                    onTextChanged: srlDetailRoot.editCUI = text
+                                                }
+                                            }
+
+                                            Rectangle {
+                                                width: 250
+                                                height: 28
+                                                radius: 6
+                                                color: "#ffffff"
+                                                border.color: "#A04A5E"
+                                                border.width: 1
+
+                                                TextField {
+                                                    anchors.fill: parent
+                                                    anchors.leftMargin: 8
+                                                    text: srlDetailRoot.editAdresa
+                                                    placeholderText: "Adresa"
+                                                    placeholderTextColor: "#B8A99A"
+                                                    font.pixelSize: 11
+                                                    color: "#2A0D16"
+                                                    background: null
+                                                    verticalAlignment: TextInput.AlignVCenter
+                                                    enabled: srlDetailRoot.editing
+                                                    onTextChanged: srlDetailRoot.editAdresa = text
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            ///STAGE 3
+                            ///Reprezentanti panel
+                            Rectangle {
+                                width: parent.width - 70
+                                height: repColumn.height + 32
+                                radius: 10
+                                color: "#ffffff"
+                                border.color: "#E3D5C8"
+                                border.width: 1
+
+                                Column {
+                                    id: repColumn
+                                    width: parent.width - 32
+                                    anchors.left: parent.left
+                                    anchors.top: parent.top
+                                    anchors.margins: 16
+                                    spacing: 4
+
+                                    ///Header row: title + add button
+                                    Item {
+                                        width: parent.width
+                                        height: 24
+
+                                        Text {
+                                            text: "REPREZENTANTI"
+                                            color: "#8A6B70"
+                                            font.pixelSize: 11
+                                            font.letterSpacing: 0.5
+                                            anchors.left: parent.left
+                                            anchors.verticalCenter: parent.verticalCenter
+                                        }
+
+                                        Rectangle {
+                                            anchors.right: parent.right
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: addRepText.width + 24
+                                            height: 24
+                                            radius: 12
+                                            color: "#4E1826"
+                                            opacity: srlDetailRoot.addingRep ? 0 : 1
+                                            visible: opacity > 0
+
+                                            Behavior on opacity {
+                                                NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
+                                            }
+
+
+                                            Text {
+                                                id: addRepText
+                                                anchors.centerIn: parent
+                                                text: "+ Adauga reprezentant"
+                                                color: "#ECDAD6"
+                                                font.pixelSize: 11
+                                            }
+
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: srlDetailRoot.addingRep = true
+                                            }
+                                        }
+                                    }
+
+                                    ///Empty state
+                                    Text {
+                                        visible: representatives.length === 0 && !srlDetailRoot.addingRep
+                                        text: "Nicio persoana nu reprezinta aceasta societate."
+                                        color: "#A8998A"
+                                        font.pixelSize: 13
+                                        topPadding: 8
+                                    }
+
+                                    ///Representative rows
+                                    Repeater {
+                                        model: representatives
+
+                                        Rectangle {
+                                            width: repColumn.width
+                                            height: 44
+                                            radius: 7
+                                            color: repHover.containsMouse ? "#FAF6F0" : "transparent"
+                                            MouseArea {
+                                                id: repHover
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                acceptedButtons: Qt.NoButton
+                                            }
+
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                spacing: 12
+                                                anchors.leftMargin: 8
+                                                anchors.rightMargin: 8
+
+                                                ///Avatar
+                                                Rectangle {
+                                                    Layout.preferredWidth: 30
+                                                    Layout.preferredHeight: 30
+                                                    radius: 15
+                                                    color: "#E8D3D0"
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: modelData.nume ? modelData.nume.charAt(0).toUpperCase() : "?"
+                                                        color: "#5A1F2C"
+                                                        font.pixelSize: 13
+                                                    }
+                                                }
+
+                                                ///Name — click opens their detail page
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: modelData.nume
+                                                    color: "#2A0D16"
+                                                    font.pixelSize: 14
+                                                    elide: Text.ElideRight
+
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        hoverEnabled: false
+                                                        onClicked: srlDetailRoot.openPerson(modelData.id, modelData.tip_afisat)
+                                                    }
+                                                }
+
+                                                ///Functie
+                                                Text {
+                                                    visible: !!modelData.functie
+                                                    text: modelData.functie ? modelData.functie : ""
+                                                    color: "#8A6B70"
+                                                    font.pixelSize: 12
+                                                }
+
+                                                ///Remove ×
+                                                Text {
+                                                    text: "ⓧ"
+                                                    color: "#A8998A"
+                                                    font.pixelSize: 16
+                                                    Layout.alignment: Qt.AlignVCenter
+
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        hoverEnabled: false
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: {
+                                                            confirmOverlay.openWith(
+                                                                "Sigur vreti sa eliminati pe " + modelData.nume + " ca reprezentant al societatii " + srl.nume + "?",
+                                                                "Elimina",
+                                                                function() {
+                                                                    srlDetailRoot.removeRepresentative(modelData.id)
+                                                                })
+                                                        }
+                                                    }
+                                                }
+                                            }
+
+                                            Rectangle {
+                                                visible: index < representatives.length - 1
+                                                anchors.bottom: parent.bottom
+                                                width: parent.width
+                                                height: 0.5
+                                                color: "#EFE5DA"
+                                            }
+                                        }
+                                    }
+
+                                    ///Add-representative row
+                                    Item {
+                                        width: repColumn.width
+                                        height: srlDetailRoot.addingRep ? 42 : 0
+                                        visible: srlDetailRoot.addingRep
+                                        clip: true
+
+                                        Behavior on height {
+                                               NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
+                                           }
+
+                                        Behavior on opacity {
+                                           NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
+                                        }
+
+                                        property int pickedId: -1
+
+                                        Row {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            spacing: 10
+
+                                            ///Person picker
+                                            Rectangle {
+                                                width: 240
+                                                height: 30
+                                                radius: 6
+                                                color: "#ffffff"
+                                                border.color: "#A04A5E"
+                                                border.width: 1
+
+                                                ComboBox {
+                                                    id: personPicker
+                                                    width: 240
+                                                    height: 30
+                                                    model: eligiblePersons
+                                                    textRole: "nume"
+                                                    valueRole: "id"
+                                                    currentIndex: -1
+                                                    font.pixelSize: 12
+
+                                                    ///The field itself
+                                                    background: Rectangle {
+                                                        radius: 6
+                                                        color: "#ffffff"
+                                                        border.color: personPicker.activeFocus || personPicker.popup.visible ? "#A04A5E" : "#C9B8A8"
+                                                        border.width: 1
+                                                        Behavior on border.color { ColorAnimation { duration: 150 } }
+                                                    }
+
+                                                    ///Selected text / placeholder
+                                                    contentItem: Text {
+                                                        leftPadding: 10
+                                                        rightPadding: personPicker.indicator.width + 4
+                                                        text: personPicker.currentIndex === -1 ? "Cauta persoana..." : personPicker.currentText
+                                                        color: personPicker.currentIndex === -1 ? "#B8A99A" : "#2A0D16"
+                                                        font: personPicker.font
+                                                        verticalAlignment: Text.AlignVCenter
+                                                        elide: Text.ElideRight
+                                                    }
+
+                                                    ///Chevron
+                                                    indicator: Text {
+                                                        x: personPicker.width - width - 10
+                                                        y: personPicker.topPadding + (personPicker.availableHeight - height) / 2
+                                                        text: "⌄"
+                                                        color: "#8A6B70"
+                                                        font.pixelSize: 14
+                                                    }
+
+                                                    ///The dropdown panel
+                                                    popup: Popup {
+                                                        y: personPicker.height + 4
+                                                        width: personPicker.width
+                                                        implicitHeight: Math.min(contentItem.implicitHeight + 8, 200)
+                                                        padding: 4
+
+                                                        background: Rectangle {
+                                                            radius: 8
+                                                            color: "#ffffff"
+                                                            border.color: "#E3D5C8"
+                                                            border.width: 1
+                                                        }
+
+                                                        ///Fade + slide in
+                                                        enter: Transition {
+                                                            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 150; easing.type: Easing.OutQuad }
+                                                            NumberAnimation { property: "y"; from: personPicker.height - 4; to: personPicker.height + 4; duration: 150; easing.type: Easing.OutQuad }
+                                                        }
+                                                        exit: Transition {
+                                                            NumberAnimation { property: "opacity"; from: 1; to: 0; duration: 120 }
+                                                        }
+
+                                                        contentItem: ListView {
+                                                            clip: true
+                                                            implicitHeight: contentHeight
+                                                            model: personPicker.popup.visible ? personPicker.delegateModel : null
+                                                            currentIndex: personPicker.highlightedIndex
+                                                            ScrollBar.vertical: ScrollBar { }
+                                                        }
+                                                    }
+
+                                                    ///Each row in the dropdown
+                                                    delegate: ItemDelegate {
+                                                        width: personPicker.width - 8
+                                                        height: 32
+
+                                                        contentItem: Text {
+                                                            text: modelData.nume
+                                                            color: "#2A0D16"
+                                                            font.pixelSize: 12
+                                                            verticalAlignment: Text.AlignVCenter
+                                                            elide: Text.ElideRight
+                                                        }
+
+                                                        background: Rectangle {
+                                                            radius: 5
+                                                            color: hovered ? "#FAF0EE" : "transparent"
+                                                        }
+                                                    }
+                                                }
+                                            }
+
+                                            ///Functie
+                                            Rectangle {
+                                                width: 180
+                                                height: 30
+                                                radius: 6
+                                                color: "#ffffff"
+                                                border.color: "#A04A5E"
+                                                border.width: 1
+
+                                                TextField {
+                                                    id: functieField
+                                                    anchors.fill: parent
+                                                    anchors.leftMargin: 8
+                                                    placeholderText: "Functie (ex. Administrator)"
+                                                    placeholderTextColor: "#B8A99A"
+                                                    font.pixelSize: 11
+                                                    color: "#2A0D16"
+                                                    background: null
+                                                    verticalAlignment: TextInput.AlignVCenter
+                                                }
+                                            }
+
+                                            ///Confirm add
+                                            Rectangle {
+                                                width: 70
+                                                height: 30
+                                                radius: 6
+                                                color: personPicker.currentIndex === -1 ? "#C9B8A8" : "#4E1826"
+
+                                                Text { anchors.centerIn: parent; text: "Adauga"; color: "#ECDAD6"; font.pixelSize: 12 }
+
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: personPicker.currentIndex === -1 ? Qt.ArrowCursor : Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        if(personPicker.currentIndex === -1)
+                                                            return
+                                                        srlDetailRoot.addRepresentative(personPicker.currentValue, functieField.text.trim())
+                                                        functieField.text = ""
+                                                        personPicker.currentIndex = -1
+                                                    }
+                                                }
+                                            }
+
+                                            ///Cancel add
+                                            Rectangle {
+                                                width: 70
+                                                height: 30
+                                                radius: 6
+                                                color: "transparent"
+                                                border.color: "#C9B8A8"
+                                                border.width: 1
+
+                                                Text { anchors.centerIn: parent; text: "Anuleaza"; color: "#6E5058"; font.pixelSize: 12 }
+
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        functieField.text = ""
+                                                        personPicker.currentIndex = -1
+                                                        srlDetailRoot.addingRep = false
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            ///Contracts panel
+                            Rectangle {
+                                width: parent.width - 70
+                                height: contractColumn.height + 32
+                                radius: 10
+                                color: "#ffffff"
+                                border.color: "#E3D5C8"
+                                border.width: 1
+
+                                Column {
+                                    id: contractColumn
+                                    anchors.left: parent.left
+                                    anchors.top: parent.top
+                                    anchors.margins: 16
+                                    width: parent.width - 32
+                                    spacing: 4
+
+                                    Text {
+                                        text: "CONTRACTE"
+                                        color: "#8A6B70"
+                                        font.pixelSize: 11
+                                        font.letterSpacing: 0.5
+                                        bottomPadding: 8
+                                    }
+
+                                    Text {
+                                        visible: contracts.length === 0
+                                        text: "Niciun contract asociat."
+                                        color: "#A8998A"
+                                        font.pixelSize: 13
+                                    }
+
+                                    Repeater {
+                                        model: contracts
+
+                                        Rectangle {
+                                            width: contractColumn.width
+                                            height: 40
+                                            color: "transparent"
+
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                spacing: 12
+
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: modelData.numar
+                                                    color: "#2A0D16"
+                                                    font.pixelSize: 14
+                                                    elide: Text.ElideRight
+                                                }
+
+                                                Text {
+                                                    text: modelData.valoare
+                                                        ? (modelData.valoare + " " + modelData.moneda)
+                                                        : (modelData.referinta_factura ? "Document Contabil " + modelData.referinta_factura : "Documentul Contabil nu a putut fi gasit")
+                                                    color: "#8A6B70"
+                                                    font.pixelSize: 12
+                                                }
+                                            }
+
+                                            Rectangle {
+                                                visible: index < contracts.length - 1
+                                                anchors.bottom: parent.bottom
+                                                width: parent.width
+                                                height: 0.5
+                                                color: "#EFE5DA"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            ///Observatii panel
+                            Rectangle {
+                                width: parent.width - 70
+                                height: obsContent.height + 28
+                                radius: 10
+                                color: "#ffffff"
+                                border.color: "#E3D5C8"
+                                border.width: 1
+
+                                visible: srlDetailRoot.editing || (srl.observatii ? true : false)
+
+                                Item {
+                                    id: obsContent
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.top: parent.top
+                                    anchors.margins: 14
+
+                                    height: (srlDetailRoot.editing ? obsEditBox.height : obsDisplay.height) + 20
+
+                                    Text {
+                                        id: obsLabel
+                                        text: "OBSERVATII"
+                                        color: "#8A6B70"
+                                        font.pixelSize: 10
+                                        font.letterSpacing: 0.5
+                                    }
+
+                                    ///VIEW MODE
+                                    Text {
+                                        id: obsDisplay
+                                        anchors.top: obsLabel.bottom
+                                        anchors.topMargin: 10
+                                        width: parent.width
+                                        text: srl.observatii ? srl.observatii : ""
+                                        color: "#6E5058"
+                                        font.pixelSize: 13
+                                        wrapMode: Text.WordWrap
+                                        opacity: srlDetailRoot.editing ? 0 : 1
+                                        visible: opacity > 0
+                                        Behavior on opacity {
+                                            NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
+                                        }
+                                    }
+
+                                    ///EDIT MODE
+                                    Rectangle {
+                                        id: obsEditBox
+                                        anchors.top: obsLabel.bottom
+                                        anchors.topMargin: 10
+                                        width: parent.width
+                                        height: 70
+                                        radius: 7
+                                        color: "#ffffff"
+                                        border.color: "#A04A5E"
+                                        border.width: 1
+                                        opacity: srlDetailRoot.editing ? 1 : 0
+                                        visible: opacity > 0
+                                        Behavior on opacity {
+                                            NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
+                                        }
+
+                                        TextArea {
+                                            anchors.fill: parent
+                                            anchors.margins: 6
+                                            text: srlDetailRoot.editObservatii
+                                            font.pixelSize: 13
+                                            color: "#2A0D16"
+                                            wrapMode: TextArea.Wrap
+                                            background: null
+                                            enabled: srlDetailRoot.editing
+                                            onTextChanged: srlDetailRoot.editObservatii = text
+                                        }
+                                    }
+                                }
+                            }
+
                         }
                     }
-
                 }
             }
 

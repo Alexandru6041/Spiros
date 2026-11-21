@@ -61,6 +61,12 @@ qt_add_qml_module(appinterface
             queries/artisti/dependencies.sql
             queries/artisti/delete_artist.sql
             queries/artisti/representations.sql
+            queries/artisti/srl_representatives.sql
+            queries/artisti/srl_contracts.sql
+            queries/artisti/srl_dependencies.sql
+            queries/artisti/representative_add.sql
+            queries/artisti/representative_remove.sql
+            queries/artisti/eligible_persons.sql
 
 
             queries/piese/count_piese.sql

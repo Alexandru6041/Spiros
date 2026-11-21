@@ -67,6 +67,31 @@ class ColaboratorRepository : public Repository {
         Q_INVOKABLE QVariantList getRepresentations(int id) {
             return queryRowsParams("artisti/representations", QStringList { QString::number(id) });
         }
+
+        Q_INVOKABLE QVariantList getSrlRepresentatives(int id) {
+            return queryRowsParams("artisti/srl_representatives", QStringList { QString::number(id) });
+        }
+
+        Q_INVOKABLE QVariantList getSrlContracts(int id) {
+            return queryRowsParams("artisti/srl_contracts", QStringList { QString::number(id) });
+        }
+
+        Q_INVOKABLE QVariantList getSrlDependencies(int id) {
+            return queryRowsParams("artisti/srl_dependencies", QStringList { QString::number(id) });
+        }
+
+        Q_INVOKABLE bool addRepresentative(int firmaId, int reprezentantId, const QString &functie) {
+            return executeParams("artisti/representative_add", QStringList { QString::number(firmaId), QString::number(reprezentantId), functie });
+        }
+
+        Q_INVOKABLE bool removeRepresentative(int firmaId, int reprezentantId) {
+            return executeParams("artisti/representative_remove", QStringList { QString::number(firmaId), QString::number(reprezentantId) });
+        }
+
+        Q_INVOKABLE QVariantList getEligiblePersons(int firmaId) {
+            return queryRowsParams("artisti/eligible_persons", QStringList { QString::number(firmaId) });
+        }
+
 };
 
 #endif
