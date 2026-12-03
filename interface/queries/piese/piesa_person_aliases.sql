@@ -1,0 +1,1 @@
+SELECT id, alias FROM Aliasuri WHERE parti_id = $1 ORDER BY id;

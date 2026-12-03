@@ -153,6 +153,9 @@ Item {
                     if(dashboard.currentPage === "colaboratori")
                         return colaboratorPage
 
+                    if(dashboard.currentPage === "piese")
+                        return piesePage
+
                     return panouPage
                 }
 
@@ -162,8 +165,6 @@ Item {
                         fadeIn.restart()
                     }
                 }
-
-
                 NumberAnimation {
                     id: fadeIn
                     target: contentLoader.item
@@ -1035,7 +1036,6 @@ Item {
 
                     property string editNume: ""
                     property string editAdresa: ""
-                    property string editCUI: ""
                     property string editObservatii: ""
 
                     property var info: {
@@ -1056,7 +1056,6 @@ Item {
 
                     function enterEdit() {
                         editNume = artist.nume ? artist.nume : ""
-                        editCUI = artist.cui ? artist.cui : ""
                         editAdresa = artist.adresa ? artist.adresa : ""
                         editObservatii = artist.observatii ? artist.observatii : ""
                         editing = true
@@ -1066,12 +1065,10 @@ Item {
                         editing = false
                     }
 
-                    function saveEdit() {
-                        ///TODO
+                    function saveEdit() {              
                         dashboard.colaboratorRepo.updateArtist(
                             colaboratorRoot.selectedId,
                             editNume,
-                            editCUI,
                             editAdresa,
                             editObservatii
                         )
@@ -1313,7 +1310,7 @@ Item {
                                             anchors.fill: parent;
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: {
-                                                console.log("The following edits were saved for artist " + artist.nume + "\n\tNume: " + detailRoot.editNume + "\n\tAdresa: " + detailRoot.editAdresa + "\n\tCUI: " + detailRoot.editCUI + "\n\tObservatii: " + detailRoot.editObservatii)
+                                                console.log("The following edits were saved for artist " + artist.nume + "\n\tNume: " + detailRoot.editNume + "\n\tAdresa: " + detailRoot.editAdresa + "\n\tObservatii: " + detailRoot.editObservatii)
                                                 detailRoot.saveEdit()
                                             }
                                         }
@@ -1460,7 +1457,7 @@ Item {
                                             id: cuiRow
                                             spacing: 16
                                             opacity: detailRoot.editing ? 0 : 1
-                                            visible: opacity > 0 && (!!artist.cui || !!artist.adresa)
+                                            visible: opacity > 0 && !!artist.adresa
                                             Behavior on opacity {
                                                 NumberAnimation {
                                                     duration: 200
@@ -1468,12 +1465,6 @@ Item {
                                                 }
                                             }
 
-                                            Text {
-                                                visible: !!artist.cui ? true : false
-                                                text: "CUI: " + (!!artist.cui ? artist.cui : "")
-                                                color: "#A8998A"
-                                                font.pixelSize: 11
-                                            }
                                             Text {
                                                 visible: artist.adresa ? true : false
 
@@ -1492,30 +1483,6 @@ Item {
                                                 NumberAnimation {
                                                     duration: 200
                                                     easing.type: Easing.InOutQuad
-                                                }
-                                            }
-
-                                            Rectangle {
-                                                width: 150
-                                                height: 28
-
-                                                radius: 6
-                                                color: "#ffffff"
-                                                border.color: "#A04A5E"
-                                                border.width: 1
-
-                                                TextField {
-                                                    anchors.fill: parent
-                                                    anchors.leftMargin: 8
-                                                    text: detailRoot.editCUI
-                                                    placeholderText: "CUI"
-                                                    placeholderTextColor: "#2A0D16"
-                                                    background: null
-                                                    font.pixelSize: 11
-                                                    color: "#2A0D16"
-                                                    verticalAlignment: TextInput.AlignVCenter
-                                                    enabled: detailRoot.editing
-                                                    onTextChanged: detailRoot.editCUI = text
                                                 }
                                             }
 
@@ -2951,7 +2918,7 @@ Item {
                     }
 
                     function saveEdit() {
-                        dashboard.colaboratorRepo.updateArtist(colaboratorRoot.selectedId, editNume, editCUI, editAdresa, editObservatii)
+                        dashboard.colaboratorRepo.updateArtist(colaboratorRoot.selectedId, editNume, '', editAdresa, editObservatii)
                         editing = false
                         infoReload++
                     }
@@ -3608,6 +3575,2170 @@ Item {
                                     }
                                 }
                             }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: piesePage
+
+        Rectangle {
+            id: pieseRoot
+            color: "#F2EBE2"
+
+            readonly property int colAvatar: 34
+            readonly property int colTitlu: 120
+            readonly property int colPlatforme: 130
+            readonly property int colContract: 110
+            readonly property int colGap: 12
+
+
+            property int selectedId: -1
+            property int reloadFlag: 0
+
+            property string searchText: ""
+            property string platformaFilter: ""
+            property string statusFilter: "toate"
+            property string contractFilter: ""
+
+            property var piese: {
+                reloadFlag
+                return dashboard.pieseRepo ? dashboard.pieseRepo.listPiese(searchText, platformaFilter, statusFilter, contractFilter) : []
+            }
+            property var stats: {
+                reloadFlag
+                return dashboard.pieseRepo ? dashboard.pieseRepo.getPieseStats() : []
+            }
+            property var platforme: dashboard.pieseRepo ? dashboard.pieseRepo.getPlatformeFiltru() : []
+
+
+            Rectangle {
+                id:confirmOverlay
+
+                property bool showCancel: true
+
+                anchors.fill: parent
+                color: "#732a0d16"
+                visible: false
+                z: 100
+
+                property string message: ""
+                property string confirmLabel: "Confirma"
+                property var onConfirm: (function(){})
+
+                function openWith(msg, label, action) {
+                    message = msg
+                    confirmLabel = label
+                    onConfirm = action
+                    showCancel = true
+                    visible = true
+                }
+
+                function openAcknowledge(msg, label, action) {
+                    message = msg
+                    confirmLabel = label
+                    onConfirm = action
+                    showCancel = false
+                    visible = true
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: confirmOverlay.visible = false
+                }
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 340
+                    radius: 16
+                    color: "#F2EBE2"
+                    height: panelCol.height + 48
+
+                    MouseArea { anchors.fill: parent }
+
+                    Column {
+                        id: panelCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 24
+                        spacing: 14
+
+                        Row {
+                            spacing: 10
+
+                            Rectangle {
+                                width: 34; height: 34; radius: 9
+                                color: "#F3DEDE"
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "!"
+                                    color: "#9b2226"
+                                    font.pixelSize: 18
+                                    font.bold: true
+                                }
+                            }
+
+                            Text {
+                                text: confirmOverlay.showCancel ? "Confirmare" : "Atentie"
+                                color: "#2A0D16"
+                                font.pixelSize: 19
+                                font.family: "Georgia"
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
+
+                        Text {
+                            width: parent.width
+                            text: confirmOverlay.message
+                            color: "#6E5058"
+                            font.pixelSize: 13
+                            wrapMode: Text.WordWrap
+                            lineHeight: 1.3
+                        }
+
+                        Row {
+                            anchors.right: parent.right
+                            spacing: 10
+
+                            Rectangle {
+                                visible: confirmOverlay.showCancel
+                                width: cancelText.width + 32
+                                height: 36
+                                radius: 9
+                                color: "transparent"
+                                border.color: "#C9B8A8"
+                                border.width: 1
+
+                                Text {
+                                    id: cancelText
+                                    anchors.centerIn: parent
+                                    text: "Anuleaza"
+                                    color: "#6E5058"
+                                    font.pixelSize: 13
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: confirmOverlay.visible = false
+                                }
+                            }
+
+                            Rectangle {
+                                width: confirmText.width + 32
+                                height: 36
+                                radius: 9
+                                color: "#4E1826"
+
+                                Text {
+                                    id: confirmText
+                                    anchors.centerIn: parent
+                                    text: confirmOverlay.confirmLabel
+                                    color: "#ECDAD6"
+                                    font.pixelSize: 13
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        confirmOverlay.onConfirm()
+                                        confirmOverlay.visible = false
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Loader {
+                anchors.fill: parent
+                sourceComponent: {
+                    if(pieseRoot.selectedId === -1)
+                        return listView
+
+                    return pieseDetailView
+                }
+            }
+
+            Component {
+                id: listView
+
+                Rectangle {
+                    color: "#F2EBE2"
+
+                    Column {
+                        anchors.fill: parent
+                        anchors.margins: 30
+                        spacing: 18
+
+                        ///Title + add button
+                        Item {
+                            width: parent.width
+                            height: 36
+
+                            Text {
+                                text: "Piese"
+                                color: "#2A0D16"
+                                font.pixelSize: 24
+                                font.family: "Georgia"
+                                anchors.left: parent.left
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+
+                            Rectangle {
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: addText.width + 28
+                                height: 36
+                                radius: 7
+                                color: "#4E1826"
+
+                                Text {
+                                    id: addText
+                                    anchors.centerIn: parent
+                                    text: "+ Adauga piesa"
+                                    color: "#ECDAD6"
+                                    font.pixelSize: 12
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: console.log("Add piesa clicked")
+                                }
+                            }
+                        }
+
+                        ///Stat cards
+                        Row {
+                            width: parent.width
+                            spacing: 14
+
+                            Repeater {
+                                model: [
+                                    {label: "TOTAL PIESE", key: "total", accent: "#2A0D16"},
+                                    {label: "COMPLET DISTRIBUITE", key: "complet", accent: "#2D6A4F"},
+                                    {label: "LIPSA PE O PLATFORMA", key: "lipsa", accent: "#9B6A2A"},
+                                    {label: "FARA CONTRACT", key: "fara_contract", accent: "#9B2226"}
+                                ]
+
+                                Rectangle {
+                                    width: (pieseRoot.width - 60 - 42) / 4 + 5
+                                    height: 82
+                                    radius: 10
+                                    color: "#ffffff"
+                                    border.color: "#E3D5C8"
+                                    border.width: 1
+
+                                    Column {
+                                        anchors.left: parent.left
+                                        anchors.top: parent.top
+                                        anchors.margins: 16
+                                        spacing: 6
+
+                                        Text {
+                                            text: modelData.label
+                                            color: "#8A6B70"
+                                            font.pixelSize: 10
+                                            font.letterSpacing: 0.5
+                                        }
+
+                                        Text {
+                                            text: {
+                                                var s = pieseRoot.stats.length > 0 ? pieseRoot.stats[0] : ({})
+                                                return s[modelData.key] !== undefined ? s[modelData.key] : "0"
+                                            }
+                                            color: modelData.accent
+                                            font.pixelSize: 28
+                                            font.family: "Georgia"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        ///Filters + search
+                        Row {
+                            width: parent.width
+                            spacing: 12
+
+                            ///Platform + status filter
+                            Item {
+                                id: platFilter
+                                width: 220
+                                height: 38
+
+                                readonly property string platNume: {
+                                    if(pieseRoot.platformaFilter === "")
+                                        return ""
+                                    for(var i = 0; i < pieseRoot.platforme.length; i++)
+                                        if(String(pieseRoot.platforme[i].id) === pieseRoot.platformaFilter)
+                                            return pieseRoot.platforme[i].nume
+                                    return ""
+                                }
+                                readonly property string statusLabel: {
+                                    if(pieseRoot.statusFilter === "live") return "Live"
+                                    if(pieseRoot.statusFilter === "privat") return "Privat"
+                                    if(pieseRoot.statusFilter === "lipsa") return "Lipsa"
+                                    return "Toate"
+                                }
+
+                                ///Field
+                                Rectangle {
+                                    id: field
+                                    anchors.fill: parent
+                                    radius: 8
+                                    color: "#ffffff"
+                                    border.color: popup.visible ? "#A04A5E" : "#E3D5C8"
+                                    border.width: 1
+                                    Behavior on border.color { ColorAnimation { duration: 150 } }
+
+                                    Text {
+                                        anchors.left: parent.left
+                                        anchors.leftMargin: 12
+                                        anchors.right: chev.left
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: platFilter.platNume === ""
+                                            ? "Toate platformele"
+                                            : platFilter.platNume + "  ·  " + platFilter.statusLabel
+                                        color: platFilter.platNume === "" ? "#8A6B70" : "#2A0D16"
+                                        font.pixelSize: 12
+                                        elide: Text.ElideRight
+                                    }
+
+                                    Text {
+                                        id: chev
+                                        anchors.right: parent.right
+                                        anchors.rightMargin: 12
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "⌄"
+                                        color: "#8A6B70"
+                                        font.pixelSize: 14
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: popup.visible ? popup.close() : popup.open()
+                                    }
+                                }
+
+                                Popup {
+                                    id: popup
+                                    y: platFilter.height + 4
+                                    width: platFilter.width
+                                    padding: 6
+
+                                    background: Rectangle {
+                                        radius: 8
+                                        color: "#ffffff"
+                                        border.color: "#E3D5C8"
+                                        border.width: 1
+                                    }
+
+                                    enter: Transition {
+                                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 150; easing.type: Easing.OutQuad }
+                                        NumberAnimation { property: "y"; from: platFilter.height - 4; to: platFilter.height + 4; duration: 150; easing.type: Easing.OutQuad }
+                                    }
+                                    exit: Transition {
+                                        NumberAnimation { property: "opacity"; from: 1; to: 0; duration: 120 }
+                                    }
+
+                                    contentItem: Column {
+                                        spacing: 4
+
+                                        ///Platform list
+                                        Text {
+                                            text: "PLATFORMA"
+                                            color: "#8A6B70"
+                                            font.pixelSize: 9
+                                            font.letterSpacing: 0.5
+                                            leftPadding: 6
+                                            bottomPadding: 2
+                                        }
+
+                                        ///"Toate platformele" option
+                                        Rectangle {
+                                            width: parent.width
+                                            height: 30
+                                            radius: 6
+                                            color: toateMouse.containsMouse ? "#FAF0EE" : (pieseRoot.platformaFilter === "" ? "#F3E7E4" : "transparent")
+
+                                            Text {
+                                                anchors.left: parent.left
+                                                anchors.leftMargin: 8
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: "Toate platformele"
+                                                color: "#2A0D16"
+                                                font.pixelSize: 12
+                                            }
+
+                                            MouseArea {
+                                                id: toateMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    pieseRoot.platformaFilter = ""
+                                                    pieseRoot.statusFilter = "toate"
+                                                }
+                                            }
+                                        }
+
+                                        Repeater {
+                                            model: pieseRoot.platforme
+
+                                            Rectangle {
+                                                required property var modelData
+                                                width: parent.width
+                                                height: 30
+                                                radius: 6
+                                                color: pMouse.containsMouse ? "#FAF0EE" : (pieseRoot.platformaFilter === String(modelData.id) ? "#F3E7E4" : "transparent")
+
+                                                Row {
+                                                    anchors.left: parent.left
+                                                    anchors.leftMargin: 8
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    spacing: 6
+
+                                                    Text {
+                                                        text: modelData.nume
+                                                        color: "#2A0D16"
+                                                        font.pixelSize: 12
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                    }
+                                                    Rectangle {
+                                                        visible: modelData.majora
+                                                        width: 5; height: 5; radius: 2.5
+                                                        color: "#A04A5E"
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                    }
+                                                }
+
+                                                MouseArea {
+                                                    id: pMouse
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: pieseRoot.platformaFilter = String(modelData.id)
+                                                }
+                                            }
+                                        }
+
+                                        ///Divider
+                                        Rectangle {
+                                            width: parent.width
+                                            height: 1
+                                            color: "#EFE5DA"
+                                        }
+
+                                        ///Status segment
+                                        Text {
+                                            text: "STATUS"
+                                            color: "#8A6B70"
+                                            font.pixelSize: 9
+                                            font.letterSpacing: 0.5
+                                            leftPadding: 6
+                                            topPadding: 4
+                                            bottomPadding: 2
+                                            opacity: pieseRoot.platformaFilter === "" ? 0.4 : 1
+                                        }
+
+                                        Rectangle {
+                                            width: parent.width
+                                            height: 32
+                                            radius: 7
+                                            color: "#E8DDD0"
+                                            opacity: pieseRoot.platformaFilter === "" ? 0.4 : 1
+
+                                            Row {
+                                                anchors.centerIn: parent
+                                                spacing: 2
+
+                                                Repeater {
+                                                    model: [
+                                                        {label: "Toate", value: "toate"},
+                                                        {label: "Live", value: "live"},
+                                                        {label: "Privat", value: "privat"},
+                                                        {label: "Lipsa", value: "lipsa"}
+                                                    ]
+
+                                                    Rectangle {
+                                                        required property var modelData
+                                                        width: sText.width + 16
+                                                        height: 26
+                                                        radius: 6
+                                                        color: pieseRoot.statusFilter === modelData.value ? "#2A0D16" : "transparent"
+                                                        Behavior on color { ColorAnimation { duration: 150 } }
+
+                                                        Text {
+                                                            id: sText
+                                                            anchors.centerIn: parent
+                                                            text: modelData.label
+                                                            font.pixelSize: 11
+                                                            color: pieseRoot.statusFilter === modelData.value ? "#F2E4E0" : "#6E5058"
+                                                        }
+
+                                                        MouseArea {
+                                                            anchors.fill: parent
+                                                            enabled: pieseRoot.platformaFilter !== ""
+                                                            cursorShape: Qt.PointingHandCursor
+                                                            onClicked: pieseRoot.statusFilter = modelData.value
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            ///Contract segmented
+                            Rectangle {
+                                width: contractRow.width + 6
+                                height: 38
+                                radius: 8
+                                color: "#E8DDD0"
+
+                                Row {
+                                    id: contractRow
+                                    anchors.centerIn: parent
+                                    spacing: 2
+
+                                    Repeater {
+                                        model: [
+                                            {label: "Toate", value: ""},
+                                            {label: "Acoperite", value: "acoperite"},
+                                            {label: "Neacoperite", value: "neacoperite"}
+                                        ]
+
+                                        Rectangle {
+                                            width: ctText.width + 24
+                                            height: 30
+                                            radius: 7
+                                            color: pieseRoot.contractFilter === modelData.value ? "#2A0D16" : "transparent"
+                                            Behavior on color { ColorAnimation { duration: 150 } }
+
+                                            Text {
+                                                id: ctText
+                                                anchors.centerIn: parent
+                                                text: modelData.label
+                                                font.pixelSize: 12
+                                                color: pieseRoot.contractFilter === modelData.value ? "#F2E4E0" : "#6E5058"
+                                                Behavior on color { ColorAnimation { duration: 150 } }
+                                            }
+
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: pieseRoot.contractFilter = modelData.value
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        ///Search
+                        Rectangle {
+                            width: parent.width
+                            height: 40
+                            radius: 8
+                            color: "#ffffff"
+                            border.color: "#E3D5C8"
+                            border.width: 1
+
+                            TextField {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                placeholderText: "Cauta dupa titlu, artist, alias, compilatie sau album..."
+                                placeholderTextColor: "#B8A99A"
+                                font.pixelSize: 13
+                                color: "#2A0D16"
+                                background: null
+                                verticalAlignment: TextInput.AlignVCenter
+                                onTextChanged: pieseRoot.searchText = text
+                            }
+                        }
+
+                        ///Column headers
+                        RowLayout {
+                            width: parent.width - 14
+                            x: 14
+                            spacing: pieseRoot.colGap
+
+                            Item { Layout.preferredWidth: pieseRoot.colAvatar }
+
+                            Text {
+                                Layout.preferredWidth: pieseRoot.colTitlu
+                                text: "TITLU"
+                                color: "#8A6B70"
+                                font.pixelSize: 11
+                                font.letterSpacing: 0.5
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 120
+                                Layout.maximumWidth: 460
+                                text: "ARTISTI"
+                                color: "#8A6B70"
+                                font.pixelSize: 11
+                                font.letterSpacing: 0.5
+                            }
+
+                            Text {
+                                Layout.preferredWidth: pieseRoot.colPlatforme
+                                Layout.minimumWidth: 105
+                                text: "PLATFORME"
+                                color: "#8A6B70"
+                                font.pixelSize: 11
+                                font.letterSpacing: 0.5
+                            }
+
+                            Text {
+                                Layout.preferredWidth: pieseRoot.colContract
+                                Layout.minimumWidth: 125
+                                text: "CONTRACT"
+                                color: "#8A6B70"
+                                font.pixelSize: 11
+                                font.letterSpacing: 0.5
+                            }
+                        }
+
+                        ///List container
+                        Rectangle {
+                            width: parent.width
+                            height: parent.height - 260
+                            radius: 10
+                            color: "#ffffff"
+                            border.color: "#E3D5C8"
+                            border.width: 1
+                            clip: true
+
+                            ListView {
+                                anchors.fill: parent
+                                anchors.margins: 1
+                                model: pieseRoot.piese
+                                clip: true
+
+                                delegate: Rectangle {
+                                    property var piesa: modelData
+
+
+                                    width: ListView.view.width
+                                    height: 64
+                                    radius: 7
+                                    color: rowHover.containsMouse ? "#FAF6F0" : "transparent"
+
+                                    MouseArea {
+                                        id: rowHover
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        acceptedButtons: Qt.NoButton
+                                    }
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 14
+                                        anchors.rightMargin: 14
+                                        spacing: pieseRoot.colGap
+
+                                        ///Note-icon avatar
+                                        Rectangle {
+                                            Layout.preferredWidth: pieseRoot.colAvatar
+                                            Layout.preferredHeight: 34
+                                            radius: 8
+                                            color: "#E3D0D5"
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: "\u266A"
+                                                color: "#7A2438"
+                                                font.pixelSize: 15
+                                            }
+                                        }
+
+                                        ///Title + ID
+                                        Column {
+                                            Layout.preferredWidth: pieseRoot.colTitlu
+                                            spacing: 1
+
+                                            Text {
+                                                text: piesa.titlu ? piesa.titlu : "(fara titlu)"
+                                                color: "#2A0D16"
+                                                font.pixelSize: 14
+                                                elide: Text.ElideRight
+                                                width: parent.width
+                                            }
+
+                                            Text {
+                                                text: "#" + piesa.id + (piesa.durata ? "  ·  " + piesa.durata : "")
+                                                color: "#B8A99A"
+                                                font.pixelSize: 10
+                                            }
+                                        }
+
+
+                                        ///Artists
+                                        Text {
+                                            Layout.fillWidth: true
+                                            Layout.minimumWidth: 120
+                                            Layout.maximumWidth: 460
+                                            text: piesa.artisti ? piesa.artisti : "—"
+                                            color: "#6E5058"
+                                            font.pixelSize: 13
+                                            elide: Text.ElideRight
+                                        }
+
+                                        ///Compilation pill
+                                        Rectangle {
+                                            visible: !!piesa.compilatie
+                                            Layout.preferredWidth: compText.width + 18
+                                            Layout.preferredHeight: 22
+                                            radius: 11
+                                            color: "#EDE4D8"
+
+                                            Text {
+                                                id: compText
+                                                anchors.centerIn: parent
+                                                text: piesa.compilatie ? piesa.compilatie : ""
+                                                color: "#6E5058"
+                                                font.pixelSize: 11
+                                                elide: Text.ElideRight
+                                            }
+                                        }
+
+                                        ///Platform icons column (fixed — holds 3 majors + room for +X)
+                                        Row {
+                                            id: platRow
+                                            Layout.preferredWidth: pieseRoot.colPlatforme
+                                            spacing: 8
+
+                                            Repeater {
+                                                model: [
+                                                    {nume: "Spotify", icon: "icons/platforms/spotify.svg", culoare: "#1DB954"},
+                                                    {nume: "Apple Music", icon: "icons/platforms/applemusic.svg", culoare: "#FA243C"},
+                                                    {nume: "YouTube", icon: "icons/platforms/youtube.svg", culoare: "#FF0000"}
+                                                ]
+
+                                                delegate: Item {
+                                                    id: platItem
+                                                    required property var modelData
+                                                    width: 20
+                                                    height: 20
+
+                                                    property bool live: (piesa.majore_live ? piesa.majore_live.split(",") : []).indexOf(platItem.modelData.nume) !== -1
+                                                    property bool privat: (piesa.majore_private ? piesa.majore_private.split(",") : []).indexOf(platItem.modelData.nume) !== -1
+
+                                                    Image {
+                                                        id: platIcon
+                                                        anchors.fill: parent
+                                                        source: platItem.modelData.icon
+                                                        fillMode: Image.PreserveAspectFit
+                                                        sourceSize.width: 20
+                                                        sourceSize.height: 20
+                                                        visible: false
+                                                    }
+
+                                                    MultiEffect {
+                                                        anchors.fill: platIcon
+                                                        source: platIcon
+                                                        brightness: 1.0
+                                                        colorization: 1.0
+                                                        colorizationColor: platItem.live || platItem.privat ? platItem.modelData.culoare : "#C9B8A8"
+                                                        opacity: platItem.live ? 1 : (platItem.privat ? 0.55 : 0.4)
+                                                        Behavior on opacity { NumberAnimation { duration: 150 } }
+                                                    }
+                                                }
+                                            }
+
+                                            ///+X minor platforms chip
+                                            Rectangle {
+                                                visible: (piesa.minore_live ? piesa.minore_live.split(", ").length : 0) > 0
+                                                width: plusText.width + 12
+                                                height: 20
+                                                radius: 10
+                                                color: "#EDE4D8"
+                                                anchors.verticalCenter: parent.verticalCenter
+
+                                                Text {
+                                                    id: plusText
+                                                    anchors.centerIn: parent
+                                                    text: "+" + (piesa.minore_live ? piesa.minore_live.split(", ").length : 0)
+                                                    color: "#8A6B70"
+                                                    font.pixelSize: 10
+                                                    font.bold: true
+                                                }
+                                            }
+                                        }
+
+                                        ///Contract marker
+                                        Item {
+                                            Layout.preferredWidth: pieseRoot.colContract
+                                            Layout.preferredHeight: 40
+
+                                            property real ron: piesa.total_ron ? Number(piesa.total_ron) : 0
+                                            property real eur: piesa.total_eur ? Number(piesa.total_eur) : 0
+                                            property int nrContracte: piesa.nr_contracte ? Number(piesa.nr_contracte) : 0
+                                            property bool hasValue: ron > 0 || eur > 0
+                                            property bool covered: nrContracte > 0
+
+                                            ///Covered with a value
+                                            Row {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                spacing: 5
+                                                visible: parent.hasValue
+
+                                                Text {
+                                                    text: {
+                                                        var main = parent.parent.ron >= parent.parent.eur
+                                                            ? (parent.parent.ron > 0 ? Number(parent.parent.ron).toLocaleString(Qt.locale("ro_RO"), 'f', 0) + " RON" : "")
+                                                            : (parent.parent.eur > 0 ? Number(parent.parent.eur).toLocaleString(Qt.locale("ro_RO"), 'f', 0) + " EUR" : "")
+                                                        return main
+                                                    }
+                                                    color: "#2D6A4F"
+                                                    font.pixelSize: 13
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                }
+
+                                                ///+1 when there's a second currency
+                                                Rectangle {
+                                                    visible: parent.parent.ron > 0 && parent.parent.eur > 0
+                                                    width: 20
+                                                    height: 16
+                                                    radius: 8
+                                                    color: "#DCEDE4"
+                                                    anchors.verticalCenter: parent.verticalCenter
+
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: "+1"
+                                                        color: "#2D6A4F"
+                                                        font.pixelSize: 9
+                                                        font.bold: true
+                                                    }
+                                                }
+                                            }
+
+                                            ///Covered by invoice only (no value)
+                                            Rectangle {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                visible: !parent.hasValue && parent.covered
+                                                width: factText.width + 16
+                                                height: 20
+                                                radius: 10
+                                                color: "#EDE4D8"
+
+                                                Text {
+                                                    id: factText
+                                                    anchors.centerIn: parent
+                                                    text: "Factura"
+                                                    color: "#6E5058"
+                                                    font.pixelSize: 11
+                                                }
+                                            }
+
+                                            ///Not covered
+                                            Text {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                visible: !parent.covered
+                                                text: "Fara contract"
+                                                color: "#a89c91"
+                                                font.pixelSize: 11
+                                                font.italic: true
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        anchors.bottom: parent.bottom
+                                        width: parent.width
+                                        height: 0.5
+                                        color: "#EFE5DA"
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            console.log("Open piesa:", modelData.id, modelData.titlu)
+                                            pieseRoot.selectedId = modelData.id
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+
+
+            Component {
+                id: pieseDetailView
+
+                Rectangle {
+                    id: piesaDetailRoot
+                    color: "#F2EBE2"
+
+                    property int infoReload: 0
+                    property int perfReload: 0
+                    property int distReload: 0
+
+                    property var info: {
+                        infoReload
+                        return dashboard.pieseRepo ? dashboard.pieseRepo.getPiesaInfo(pieseRoot.selectedId) : []
+                    }
+                    property var piesa: info.length > 0 ? info[0] : ({})
+
+                    property var performers: {
+                        perfReload
+                        return dashboard.pieseRepo ? dashboard.pieseRepo.getPiesaPerformers(pieseRoot.selectedId) : []
+                    }
+                    property var distribution: {
+                        distReload
+                        return dashboard.pieseRepo ? dashboard.pieseRepo.getPiesaDistribution(pieseRoot.selectedId) : []
+                    }
+                    property var contracts: dashboard.pieseRepo ? dashboard.pieseRepo.getPiesaContracts(pieseRoot.selectedId) : []
+                    property var albums: dashboard.pieseRepo ? dashboard.pieseRepo.getPiesaAlbums(pieseRoot.selectedId) : []
+                    property var compilations: dashboard.pieseRepo ? dashboard.pieseRepo.getPiesaCompilations(pieseRoot.selectedId) : []
+
+                    property bool editing: false
+                    property string editTitlu: ""
+                    property string editObservatii: ""
+
+                    function enterEdit() {
+                        editTitlu = piesa.titlu ? piesa.titlu : ""
+                        editObservatii = piesa.observatii ? piesa.observatii : ""
+                        editing = true
+                    }
+
+                    function cancelEdit() {
+                        editing = false
+                    }
+
+                    function saveEdit() {
+                        dashboard.pieseRepo.updatePiesa(pieseRoot.selectedId, editTitlu, editObservatii)
+                        editing = false
+                        infoReload++
+                        pieseRoot.reloadFlag++
+                    }
+
+                    function addPerformer(partiId, aliasId) {
+                        dashboard.pieseRepo.addPerformer(pieseRoot.selectedId, partiId, aliasId)
+                        perfReload++
+                        pieseRoot.reloadFlag++
+                    }
+
+                    function removePerformer(ppId) {
+                        dashboard.pieseRepo.removePerformer(ppId)
+                        perfReload++
+                        pieseRoot.reloadFlag++
+                    }
+
+                    function setDistribution(platformaId, status, link) {
+                        dashboard.pieseRepo.setDistribution(pieseRoot.selectedId, platformaId, status, link)
+                        distReload++
+                        pieseRoot.reloadFlag++
+                    }
+
+                    ScrollView {
+                        id: piesaScroll
+                        anchors.fill: parent
+                        clip: true
+                        contentWidth: availableWidth
+                        ScrollBar.vertical.policy: ScrollBar.AsNeeded
+                        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+
+                        Column {
+                            id: piesaColumn
+                            width: piesaScroll.availableWidth
+                            leftPadding: 30
+                            rightPadding: 40
+                            topPadding: 20
+                            bottomPadding: 30
+                            spacing: 16
+
+                            ///Top bar
+                            Item {
+                                width: parent.width - 70
+                                height: 32
+
+                                Text {
+                                    text: "< Inapoi"
+                                    color: "#8A6B70"
+                                    font.pixelSize: 13
+                                    anchors.left: parent.left
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: pieseRoot.selectedId = -1
+                                    }
+                                }
+
+                                Row {
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 8
+
+                                    ///Edit
+                                    Rectangle {
+                                        visible: !piesaDetailRoot.editing
+                                        width: 92; height: 32; radius: 6
+                                        color: "transparent"
+                                        border.color: "#C9B8A8"; border.width: 1
+                                        Text { anchors.centerIn: parent; text: "Editeaza"; color: "#6E5058"; font.pixelSize: 12 }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: piesaDetailRoot.enterEdit()
+                                        }
+                                    }
+
+                                    ///Delete TODO
+                                    Rectangle {
+                                        visible: !piesaDetailRoot.editing
+                                        width: 80; height: 32; radius: 6
+                                        color: "transparent"
+                                        border.color: "#D9A9A9"; border.width: 1
+                                        Text { anchors.centerIn: parent; text: "Sterge"; color: "#9B2226"; font.pixelSize: 12 }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                confirmOverlay.openWith(
+                                                    "Sigur vreti sa stergeti definitiv piesa " + piesa.titlu + "?\nAceasta actiune este permanenta si va sterge si distributia, contractele asociate si creditele.",
+                                                    "Sterge definitiv",
+                                                    function() {
+                                                        dashboard.pieseRepo.deletePiesa(pieseRoot.selectedId)
+                                                        pieseRoot.reloadFlag++
+                                                        pieseRoot.selectedId = -1
+                                                    })
+                                            }
+                                        }
+                                    }
+
+                                    ///Save
+                                    Rectangle {
+                                        visible: piesaDetailRoot.editing
+                                        width: 92; height: 32; radius: 6
+                                        color: "#4E1826"
+                                        Text { anchors.centerIn: parent; text: "Salveaza"; color: "#ECDAD6"; font.pixelSize: 12 }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: piesaDetailRoot.saveEdit()
+                                        }
+                                    }
+
+                                    ///Cancel
+                                    Rectangle {
+                                        visible: piesaDetailRoot.editing
+                                        width: 92; height: 32; radius: 6
+                                        color: "transparent"
+                                        border.color: "#C9B8A8"; border.width: 1
+                                        Text { anchors.centerIn: parent; text: "Anuleaza"; color: "#6E5058"; font.pixelSize: 12 }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: piesaDetailRoot.cancelEdit()
+                                        }
+                                    }
+                                }
+                            }
+
+                            ///Header
+                            Row {
+                                spacing: 14
+
+                                ///Note-square avatar
+                                Rectangle {
+                                    width: 56
+                                    height: 56
+                                    radius: 12
+                                    color: "#E3D0D5"
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "\u266A"
+                                        color: "#7A2438"
+                                        font.pixelSize: 22
+                                    }
+                                }
+
+                                Column {
+                                    spacing: 3
+
+                                    ///Title (view / edit cross-fade)
+                                    Item {
+                                        width: piesaDetailRoot.editing ? 360 : titleDisplay.implicitWidth
+                                        height: 38
+
+                                        Text {
+                                            id: titleDisplay
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: piesa.titlu ? piesa.titlu : "(fara titlu)"
+                                            color: "#2A0D16"
+                                            font.pixelSize: 26
+                                            font.family: "Georgia"
+                                            opacity: piesaDetailRoot.editing ? 0 : 1
+                                            visible: opacity > 0
+                                            Behavior on opacity {
+                                                NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            radius: 7
+                                            color: "#ffffff"
+                                            border.color: "#A04A5E"
+                                            border.width: 1.5
+                                            opacity: piesaDetailRoot.editing ? 1 : 0
+                                            visible: opacity > 0
+                                            Behavior on opacity {
+                                                NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
+                                            }
+
+                                            TextField {
+                                                anchors.fill: parent
+                                                anchors.margins: 3
+                                                anchors.leftMargin: 10
+                                                text: piesaDetailRoot.editTitlu
+                                                font.pixelSize: 22
+                                                font.family: "Georgia"
+                                                color: "#2A0D16"
+                                                background: null
+                                                verticalAlignment: TextInput.AlignVCenter
+                                                enabled: piesaDetailRoot.editing
+                                                onTextChanged: piesaDetailRoot.editTitlu = text
+                                            }
+                                        }
+                                    }
+
+                                    ///Summary line
+                                    Text {
+                                        text: {
+                                            var bits = []
+                                            bits.push("#" + pieseRoot.selectedId)
+                                            if(piesa.durata)
+                                                bits.push(piesa.durata)
+                                            var names = []
+                                            for(var i = 0; i < performers.length; i++) {
+                                                var p = performers[i]
+                                                names.push(p.alias ? p.nume + " (" + p.alias + ")" : p.nume)
+                                            }
+                                            if(names.length > 0)
+                                                bits.push(names.join(", "))
+                                            return bits.join("  ·  ")
+                                        }
+                                        color: "#8A6B70"
+                                        font.pixelSize: 13
+                                        width: piesaColumn.width - 160
+                                        wrapMode: Text.WordWrap
+                                    }
+                                }
+                            }
+
+
+                            ///Performers panel
+                            Rectangle {
+                                id: perfPanel
+                                width: parent.width - 70
+                                height: perfColumn.height + 32
+                                radius: 10
+                                color: "#ffffff"
+                                border.color: "#E3D5C8"
+                                border.width: 1
+
+                                property bool addingPerformer: false
+                                property int pickedPersonId: -1
+
+                                property var pickedAliases: {
+                                    piesaDetailRoot.perfReload
+                                    return pickedPersonId > 0 && dashboard.pieseRepo ? dashboard.pieseRepo.getPersonAliases(pickedPersonId) : []
+                                }
+                                property var eligible: {
+                                    piesaDetailRoot.perfReload
+                                    return dashboard.pieseRepo ? dashboard.pieseRepo.getEligiblePersonsForPiesa(pieseRoot.selectedId) : []
+                                }
+
+                                function resetAdd() {
+                                    pickedPersonId = -1
+                                    addingPerformer = false
+                                }
+
+                                Column {
+                                    id: perfColumn
+                                    anchors.left: parent.left
+                                    anchors.top: parent.top
+                                    anchors.margins: 16
+                                    width: parent.width - 32
+                                    spacing: 4
+
+                                    ///Header: title + add button
+                                    Item {
+                                        width: parent.width
+                                        height: 24
+
+                                        Text {
+                                            text: "ARTISTI / INTERPRETI"
+                                            color: "#8A6B70"
+                                            font.pixelSize: 11
+                                            font.letterSpacing: 0.5
+                                            anchors.left: parent.left
+                                            anchors.verticalCenter: parent.verticalCenter
+                                        }
+
+                                        Rectangle {
+                                            anchors.right: parent.right
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: addPerfText.width + 24
+                                            height: 24
+                                            radius: 12
+                                            color: "#4E1826"
+                                            opacity: perfPanel.addingPerformer ? 0 : 1
+                                            visible: opacity > 0
+                                            Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.InOutQuad } }
+
+                                            Text {
+                                                id: addPerfText
+                                                anchors.centerIn: parent
+                                                text: "+ Adauga interpret"
+                                                color: "#ECDAD6"
+                                                font.pixelSize: 11
+                                            }
+
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: perfPanel.addingPerformer = true
+                                            }
+                                        }
+                                    }
+
+                                    ///Empty state
+                                    Text {
+                                        visible: performers.length === 0 && !perfPanel.addingPerformer
+                                        text: "Nicio persoana creditata pe aceasta piesa."
+                                        color: "#A8998A"
+                                        font.pixelSize: 13
+                                        topPadding: 8
+                                    }
+
+                                    ///Performer rows
+                                    Repeater {
+                                        model: performers
+
+                                        Rectangle {
+                                            required property var modelData
+                                            required property int index
+                                            width: perfColumn.width
+                                            height: 46
+                                            radius: 7
+                                            color: perfHover.containsMouse ? "#FAF6F0" : "transparent"
+
+                                            MouseArea {
+                                                id: perfHover
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                acceptedButtons: Qt.NoButton
+                                            }
+
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 8
+                                                anchors.rightMargin: 8
+                                                spacing: 12
+
+                                                Rectangle {
+                                                    Layout.preferredWidth: 30
+                                                    Layout.preferredHeight: 30
+                                                    radius: 15
+                                                    color: "#E8D3D0"
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: modelData.nume ? modelData.nume.charAt(0).toUpperCase() : "?"
+                                                        color: "#5A1F2C"
+                                                        font.pixelSize: 13
+                                                    }
+                                                }
+
+                                                Text {
+                                                    text: modelData.nume
+                                                    color: "#2A0D16"
+                                                    font.pixelSize: 14
+                                                }
+
+                                                Rectangle {
+                                                    Layout.preferredWidth: aliasPillText.width + 18
+                                                    Layout.preferredHeight: 22
+                                                    radius: 11
+                                                    color: modelData.alias ? "#F2EBE2" : "transparent"
+                                                    border.color: modelData.alias ? "#E3D5C8" : "transparent"
+                                                    border.width: 1
+
+                                                    Text {
+                                                        id: aliasPillText
+                                                        anchors.centerIn: parent
+                                                        text: modelData.alias ? modelData.alias : "— nume real —"
+                                                        color: modelData.alias ? "#6E5058" : "#A8998A"
+                                                        font.pixelSize: 11
+                                                        font.italic: !modelData.alias
+                                                    }
+                                                }
+
+                                                Item { Layout.fillWidth: true }
+
+                                                Text {
+                                                    text: "\u24E7"
+                                                    color: "#A8998A"
+                                                    font.pixelSize: 16
+
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: {
+                                                            confirmOverlay.openWith(
+                                                                "Eliminati pe " + modelData.nume + " din creditele piesei " + piesa.titlu + "?",
+                                                                "Elimina",
+                                                                function() {
+                                                                    piesaDetailRoot.removePerformer(modelData.pp_id)
+                                                                })
+                                                        }
+                                                    }
+                                                }
+                                            }
+
+                                            Rectangle {
+                                                visible: index < performers.length - 1
+                                                anchors.bottom: parent.bottom
+                                                width: parent.width
+                                                height: 0.5
+                                                color: "#EFE5DA"
+                                            }
+                                        }
+                                    }
+
+                                    ///Add-performer row
+                                    Item {
+                                        width: perfColumn.width
+                                        height: perfPanel.addingPerformer ? 44 : 0
+                                        opacity: perfPanel.addingPerformer ? 1 : 0
+                                        clip: true
+                                        Behavior on height { NumberAnimation { duration: 200; easing.type: Easing.InOutQuad } }
+                                        Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.InOutQuad } }
+
+                                        Row {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            spacing: 10
+
+                                            ///Person picker
+                                            ComboBox {
+                                                id: personPicker
+                                                width: 220
+                                                height: 32
+                                                model: perfPanel.eligible
+                                                textRole: "nume"
+                                                valueRole: "id"
+                                                currentIndex: -1
+                                                font.pixelSize: 12
+
+                                                onActivated: {
+                                                    perfPanel.pickedPersonId = currentValue !== undefined ? currentValue : -1
+                                                    aliasPicker.currentIndex = 0
+                                                }
+
+                                                background: Rectangle {
+                                                    radius: 6
+                                                    color: "#ffffff"
+                                                    border.color: personPicker.popup.visible ? "#A04A5E" : "#C9B8A8"
+                                                    border.width: 1
+                                                    Behavior on border.color { ColorAnimation { duration: 150 } }
+                                                }
+                                                contentItem: Text {
+                                                    leftPadding: 10
+                                                    rightPadding: personPicker.indicator.width + 4
+                                                    text: personPicker.currentIndex === -1 ? "Alege persoana..." : personPicker.currentText
+                                                    color: personPicker.currentIndex === -1 ? "#B8A99A" : "#2A0D16"
+                                                    font: personPicker.font
+                                                    verticalAlignment: Text.AlignVCenter
+                                                    elide: Text.ElideRight
+                                                }
+                                                indicator: Text {
+                                                    x: personPicker.width - width - 10
+                                                    y: personPicker.topPadding + (personPicker.availableHeight - height) / 2
+                                                    text: "⌄"
+                                                    color: "#8A6B70"
+                                                    font.pixelSize: 14
+                                                }
+                                                popup: Popup {
+                                                    y: personPicker.height + 4
+                                                    width: personPicker.width
+                                                    implicitHeight: Math.min(contentItem.implicitHeight + 8, 200)
+                                                    padding: 4
+                                                    background: Rectangle { radius: 8; color: "#ffffff"; border.color: "#E3D5C8"; border.width: 1 }
+                                                    contentItem: ListView {
+                                                        clip: true
+                                                        implicitHeight: contentHeight
+                                                        model: personPicker.popup.visible ? personPicker.delegateModel : null
+                                                        currentIndex: personPicker.highlightedIndex
+                                                        ScrollBar.vertical: ScrollBar { }
+                                                    }
+                                                }
+                                                delegate: ItemDelegate {
+                                                    required property var model
+                                                    width: personPicker.width - 8
+                                                    height: 32
+                                                    contentItem: Text {
+                                                        text: model.nume
+                                                        color: "#2A0D16"
+                                                        font.pixelSize: 12
+                                                        verticalAlignment: Text.AlignVCenter
+                                                        elide: Text.ElideRight
+                                                    }
+                                                    background: Rectangle { radius: 5; color: hovered ? "#FAF0EE" : "transparent" }
+                                                }
+                                            }
+
+                                            ///Alias picker (depends on chosen person)
+                                            ComboBox {
+                                                id: aliasPicker
+                                                width: 180
+                                                height: 32
+                                                enabled: perfPanel.pickedPersonId > 0
+                                                opacity: enabled ? 1 : 0.4
+                                                font.pixelSize: 12
+
+                                                textRole: "alias"
+                                                valueRole: "id"
+                                                currentIndex: 0
+
+                                                model: {
+                                                    var base = [{ id: "", alias: "— nume real —" }]
+                                                    return base.concat(perfPanel.pickedAliases)
+                                                }
+
+                                                background: Rectangle {
+                                                    radius: 6
+                                                    color: "#ffffff"
+                                                    border.color: aliasPicker.popup.visible ? "#A04A5E" : "#C9B8A8"
+                                                    border.width: 1
+                                                    Behavior on border.color { ColorAnimation { duration: 150 } }
+                                                }
+                                                contentItem: Text {
+                                                    leftPadding: 10
+                                                    rightPadding: aliasPicker.indicator.width + 4
+                                                    text: aliasPicker.displayText
+                                                    color: "#2A0D16"
+                                                    font: aliasPicker.font
+                                                    verticalAlignment: Text.AlignVCenter
+                                                    elide: Text.ElideRight
+                                                }
+                                                indicator: Text {
+                                                    x: aliasPicker.width - width - 10
+                                                    y: aliasPicker.topPadding + (aliasPicker.availableHeight - height) / 2
+                                                    text: "⌄"
+                                                    color: "#8A6B70"
+                                                    font.pixelSize: 14
+                                                }
+                                                popup: Popup {
+                                                    y: aliasPicker.height + 4
+                                                    width: aliasPicker.width
+                                                    implicitHeight: Math.min(contentItem.implicitHeight + 8, 200)
+                                                    padding: 4
+                                                    background: Rectangle { radius: 8; color: "#ffffff"; border.color: "#E3D5C8"; border.width: 1 }
+                                                    contentItem: ListView {
+                                                        clip: true
+                                                        implicitHeight: contentHeight
+                                                        model: aliasPicker.popup.visible ? aliasPicker.delegateModel : null
+                                                        currentIndex: aliasPicker.highlightedIndex
+                                                        ScrollBar.vertical: ScrollBar { }
+                                                    }
+                                                }
+                                                delegate: ItemDelegate {
+                                                    required property var model
+                                                    width: aliasPicker.width - 8
+                                                    height: 32
+                                                    contentItem: Text {
+                                                        text: model.alias
+                                                        color: "#2A0D16"
+                                                        font.pixelSize: 12
+                                                        verticalAlignment: Text.AlignVCenter
+                                                        elide: Text.ElideRight
+                                                    }
+                                                    background: Rectangle { radius: 5; color: hovered ? "#FAF0EE" : "transparent" }
+                                                }
+                                            }
+
+                                            ///Confirm add
+                                            Rectangle {
+                                                width: 70
+                                                height: 32
+                                                radius: 6
+                                                color: personPicker.currentIndex === -1 ? "#C9B8A8" : "#4E1826"
+                                                Text { anchors.centerIn: parent; text: "Adauga"; color: "#ECDAD6"; font.pixelSize: 12 }
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: personPicker.currentIndex === -1 ? Qt.ArrowCursor : Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        if(personPicker.currentIndex === -1)
+                                                            return
+                                                        var aliasId = aliasPicker.currentValue !== undefined ? String(aliasPicker.currentValue) : ""
+                                                        piesaDetailRoot.addPerformer(personPicker.currentValue, aliasId)
+                                                        personPicker.currentIndex = -1
+                                                        aliasPicker.currentIndex = 0
+                                                        perfPanel.resetAdd()
+                                                    }
+                                                }
+                                            }
+
+                                            ///Cancel add
+                                            Rectangle {
+                                                width: 70
+                                                height: 32
+                                                radius: 6
+                                                color: "transparent"
+                                                border.color: "#C9B8A8"
+                                                border.width: 1
+                                                Text { anchors.centerIn: parent; text: "Anuleaza"; color: "#6E5058"; font.pixelSize: 12 }
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        personPicker.currentIndex = -1
+                                                        aliasPicker.currentIndex = 0
+                                                        perfPanel.resetAdd()
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+
+                            ///Distribution panel
+                            Rectangle {
+                                id: distPanel
+                                width: parent.width - 70
+                                height: distColumn.height + 32
+                                radius: 10
+                                color: "#ffffff"
+                                border.color: "#E3D5C8"
+                                border.width: 1
+
+                                property int editingPlatformId: -1
+                                property string editStatus: "none"
+                                property string editLink: ""
+
+                                function platIcon(nume) {
+                                    return "icons/platforms/" + nume.toLowerCase().replace(/ /g, "") + ".svg"
+                                }
+
+                                function platColor(nume) {
+                                    if(nume === "Spotify") return "#1DB954"
+                                    if(nume === "Apple Music") return "#FA243C"
+                                    if(nume === "YouTube") return "#FF0000"
+                                    if(nume === "Deezer") return "#A238FF"
+                                    if(nume === "Amazon Music") return "#00A8E1"
+                                    return "#8A6B70"
+                                }
+
+                                function startEdit(platformaId, status, link) {
+                                    editStatus = status ? status : "none"
+                                    editLink = link ? link : ""
+                                    editingPlatformId = platformaId
+                                }
+
+                                Column {
+                                    id: distColumn
+                                    anchors.left: parent.left
+                                    anchors.top: parent.top
+                                    anchors.margins: 16
+                                    width: parent.width - 32
+                                    spacing: 4
+
+                                    Text {
+                                        text: "DISTRIBUTIE"
+                                        color: "#8A6B70"
+                                        font.pixelSize: 11
+                                        font.letterSpacing: 0.5
+                                        bottomPadding: 8
+                                    }
+
+                                    Repeater {
+                                        model: distribution
+
+                                        Rectangle {
+                                            required property var modelData
+                                            required property int index
+
+                                            width: distColumn.width
+                                            height: distPanel.editingPlatformId === modelData.platforma_id ? 84 : 48
+                                            radius: 7
+                                            color: rowH.containsMouse && distPanel.editingPlatformId !== modelData.platforma_id ? "#FAF6F0" : "transparent"
+                                            Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.InOutQuad } }
+                                            clip: true
+
+                                            MouseArea {
+                                                id: rowH
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                acceptedButtons: Qt.NoButton
+                                            }
+
+                                            ///Top line: dot, name, status, link, edit
+                                            Item {
+                                                width: parent.width
+                                                height: 48
+
+                                                Item {
+                                                    id: dot
+                                                    width: 22
+                                                    height: 22
+                                                    anchors.left: parent.left
+                                                    anchors.leftMargin: 8
+                                                    anchors.verticalCenter: parent.verticalCenter
+
+                                                    Image {
+                                                        id: dIcon
+                                                        anchors.fill: parent
+                                                        source: distPanel.platIcon(modelData.nume)
+                                                        fillMode: Image.PreserveAspectFit
+                                                        sourceSize.width: 22
+                                                        sourceSize.height: 22
+                                                        visible: false
+                                                    }
+
+                                                    MultiEffect {
+                                                        anchors.fill: dIcon
+                                                        source: dIcon
+                                                        brightness: 1.0
+                                                        colorization: 1.0
+                                                        colorizationColor: modelData.status === "none" ? "#C9B8A8" : distPanel.platColor(modelData.nume)
+                                                        opacity: modelData.status === "public" ? 1 : (modelData.status === "private" ? 0.6 : 0.4)
+                                                        visible: dIcon.status === Image.Ready
+                                                        Behavior on opacity { NumberAnimation { duration: 150 } }
+                                                    }
+
+                                                    Rectangle {
+                                                        anchors.centerIn: parent
+                                                        width: 16
+                                                        height: 16
+                                                        radius: 8
+                                                        color: "#C9B8A8"
+                                                        visible: dIcon.status === Image.Error || dIcon.status === Image.Null
+                                                    }
+                                                }
+
+                                                Text {
+                                                    id: platName
+                                                    anchors.left: dot.right
+                                                    anchors.leftMargin: 12
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    text: modelData.nume
+                                                    color: "#2A0D16"
+                                                    font.pixelSize: 14
+                                                    width: 150
+                                                    elide: Text.ElideRight
+                                                }
+
+                                                ///Status
+                                                Text {
+                                                    anchors.left: platName.right
+                                                    anchors.leftMargin: 10
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    text: {
+                                                        if(modelData.status === "public") return "Public"
+                                                        if(modelData.status === "private") return "Privat"
+                                                        return "Nedistribuit"
+                                                    }
+                                                    color: {
+                                                        if(modelData.status === "public") return "#2D6A4F"
+                                                        if(modelData.status === "private") return "#9B6A2A"
+                                                        return "#A8998A"
+                                                    }
+                                                    font.pixelSize: 12
+                                                    font.italic: modelData.status === "none"
+                                                }
+
+                                                ///Link
+                                                Text {
+                                                    anchors.right: editBtn.left
+                                                    anchors.rightMargin: 16
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    width: 220
+                                                    text: modelData.link ? modelData.link : ""
+                                                    color: "#A04A5E"
+                                                    font.pixelSize: 11
+                                                    elide: Text.ElideRight
+                                                    horizontalAlignment: Text.AlignRight
+                                                    visible: !!modelData.link
+
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: Qt.openUrlExternally(modelData.link)
+                                                    }
+                                                }
+
+                                                ///Edit button
+                                                Text {
+                                                    id: editBtn
+                                                    anchors.right: parent.right
+                                                    anchors.rightMargin: 8
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    text: "\u270E"
+                                                    color: "#A8998A"
+                                                    font.pixelSize: 15
+                                                    visible: distPanel.editingPlatformId !== modelData.platforma_id
+
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: distPanel.startEdit(modelData.platforma_id, modelData.status, modelData.link)
+                                                    }
+                                                }
+                                            }
+
+                                            ///Edit controls (shown when this row is being edited)
+                                            Row {
+                                                anchors.left: parent.left
+                                                anchors.leftMargin: 38
+                                                anchors.top: parent.top
+                                                anchors.topMargin: 48
+                                                spacing: 10
+                                                visible: distPanel.editingPlatformId === modelData.platforma_id
+
+                                                ///Status segment
+                                                Rectangle {
+                                                    width: statusSeg.width + 6
+                                                    height: 30
+                                                    radius: 7
+                                                    color: "#E8DDD0"
+                                                    anchors.verticalCenter: parent.verticalCenter
+
+                                                    Row {
+                                                        id: statusSeg
+                                                        anchors.centerIn: parent
+                                                        spacing: 2
+
+                                                        Repeater {
+                                                            model: [
+                                                                {label: "Public", value: "public"},
+                                                                {label: "Privat", value: "private"},
+                                                                {label: "Nedistribuit", value: "none"}
+                                                            ]
+
+                                                            Rectangle {
+                                                                required property var modelData
+                                                                width: segT.width + 18
+                                                                height: 24
+                                                                radius: 6
+                                                                color: distPanel.editStatus === modelData.value ? "#2A0D16" : "transparent"
+                                                                Behavior on color { ColorAnimation { duration: 150 } }
+
+                                                                Text {
+                                                                    id: segT
+                                                                    anchors.centerIn: parent
+                                                                    text: modelData.label
+                                                                    font.pixelSize: 11
+                                                                    color: distPanel.editStatus === modelData.value ? "#F2E4E0" : "#6E5058"
+                                                                }
+
+                                                                MouseArea {
+                                                                    anchors.fill: parent
+                                                                    cursorShape: Qt.PointingHandCursor
+                                                                    onClicked: distPanel.editStatus = modelData.value
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+
+                                                ///Link field
+                                                Rectangle {
+                                                    width: 220
+                                                    height: 30
+                                                    radius: 6
+                                                    color: "#ffffff"
+                                                    border.color: "#A04A5E"
+                                                    border.width: 1
+                                                    anchors.verticalCenter: parent.verticalCenter
+
+                                                    TextField {
+                                                        anchors.fill: parent
+                                                        anchors.leftMargin: 8
+                                                        text: distPanel.editLink
+                                                        placeholderText: "Link..."
+                                                        placeholderTextColor: "#B8A99A"
+                                                        font.pixelSize: 11
+                                                        color: "#2A0D16"
+                                                        background: null
+                                                        verticalAlignment: TextInput.AlignVCenter
+                                                        onTextChanged: distPanel.editLink = text
+                                                    }
+                                                }
+
+                                                ///Save
+                                                Rectangle {
+                                                    width: 64
+                                                    height: 30
+                                                    radius: 6
+                                                    color: "#4E1826"
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    Text { anchors.centerIn: parent; text: "Salveaza"; color: "#ECDAD6"; font.pixelSize: 11 }
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: {
+                                                            piesaDetailRoot.setDistribution(modelData.platforma_id, distPanel.editStatus, distPanel.editLink)
+                                                            distPanel.editingPlatformId = -1
+                                                        }
+                                                    }
+                                                }
+
+                                                ///Cancel
+                                                Rectangle {
+                                                    width: 64
+                                                    height: 30
+                                                    radius: 6
+                                                    color: "transparent"
+                                                    border.color: "#C9B8A8"
+                                                    border.width: 1
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    Text { anchors.centerIn: parent; text: "Anuleaza"; color: "#6E5058"; font.pixelSize: 11 }
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: distPanel.editingPlatformId = -1
+                                                    }
+                                                }
+                                            }
+
+                                            Rectangle {
+                                                visible: index < distribution.length - 1 && distPanel.editingPlatformId !== modelData.platforma_id
+                                                anchors.bottom: parent.bottom
+                                                width: parent.width
+                                                height: 0.5
+                                                color: "#EFE5DA"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+
+                            ///Contracts + Albums/Compilations (two columns)
+                            Row {
+                                width: parent.width - 70
+                                spacing: 14
+
+                                ///Contracts
+                                Rectangle {
+                                    width: (parent.width - 14) / 2
+                                    height: contractCol.height + 32
+                                    radius: 10
+                                    color: "#ffffff"
+                                    border.color: "#E3D5C8"
+                                    border.width: 1
+
+                                    Column {
+                                        id: contractCol
+                                        anchors.left: parent.left
+                                        anchors.top: parent.top
+                                        anchors.margins: 16
+                                        width: parent.width - 32
+                                        spacing: 4
+
+                                        Text {
+                                            text: "CONTRACTE"
+                                            color: "#8A6B70"
+                                            font.pixelSize: 11
+                                            font.letterSpacing: 0.5
+                                            bottomPadding: 8
+                                        }
+
+                                        Text {
+                                            visible: contracts.length === 0
+                                            text: "Niciun contract."
+                                            color: "#A8998A"
+                                            font.pixelSize: 13
+                                        }
+
+                                        Repeater {
+                                            model: contracts
+
+                                            Rectangle {
+                                                required property var modelData
+                                                required property int index
+                                                width: contractCol.width
+                                                height: 40
+                                                radius: 6
+                                                color: ctrHover.containsMouse ? "#FAF6F0" : "transparent"
+
+                                                MouseArea {
+                                                    id: ctrHover
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: console.log("Open contract:", modelData.id, modelData.numar)
+                                                }
+
+                                                Text {
+                                                    anchors.left: parent.left
+                                                    anchors.leftMargin: 8
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    text: modelData.numar
+                                                    color: "#2A0D16"
+                                                    font.pixelSize: 13
+                                                    width: parent.width - 120
+                                                    elide: Text.ElideRight
+                                                }
+
+                                                Text {
+                                                    anchors.right: parent.right
+                                                    anchors.rightMargin: 8
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    text: modelData.valoare
+                                                        ? (Number(modelData.valoare).toLocaleString(Qt.locale("ro_RO"), 'f', 0) + " " + modelData.moneda)
+                                                        : (modelData.referinta_factura ? "Factura" : "—")
+                                                    color: modelData.valoare ? "#2D6A4F" : "#8A6B70"
+                                                    font.pixelSize: 12
+                                                }
+
+                                                Rectangle {
+                                                    visible: index < contracts.length - 1
+                                                    anchors.bottom: parent.bottom
+                                                    width: parent.width
+                                                    height: 0.5
+                                                    color: "#EFE5DA"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                ///Albums + Compilations
+                                Rectangle {
+                                    width: (parent.width - 14) / 2
+                                    height: albumCol.height + 32
+                                    radius: 10
+                                    color: "#ffffff"
+                                    border.color: "#E3D5C8"
+                                    border.width: 1
+
+                                    Column {
+                                        id: albumCol
+                                        anchors.left: parent.left
+                                        anchors.top: parent.top
+                                        anchors.margins: 16
+                                        width: parent.width - 32
+                                        spacing: 4
+
+                                        Text {
+                                            text: "ALBUME / COMPILATII"
+                                            color: "#8A6B70"
+                                            font.pixelSize: 11
+                                            font.letterSpacing: 0.5
+                                            bottomPadding: 8
+                                        }
+
+                                        Text {
+                                            visible: albums.length === 0 && compilations.length === 0
+                                            text: "Pe niciun album sau compilatie."
+                                            color: "#A8998A"
+                                            font.pixelSize: 13
+                                        }
+
+                                        Repeater {
+                                            model: albums
+
+                                            Rectangle {
+                                                required property var modelData
+                                                width: albumCol.width
+                                                height: 36
+                                                radius: 6
+                                                color: albHover.containsMouse ? "#FAF6F0" : "transparent"
+
+                                                MouseArea {
+                                                    id: albHover
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: console.log("Open album:", modelData.id, modelData.nume)
+                                                }
+
+                                                Text {
+                                                    anchors.left: parent.left
+                                                    anchors.leftMargin: 8
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    text: modelData.nume
+                                                    color: "#2A0D16"
+                                                    font.pixelSize: 13
+                                                    width: parent.width - 90
+                                                    elide: Text.ElideRight
+                                                }
+
+                                                Rectangle {
+                                                    anchors.right: parent.right
+                                                    anchors.rightMargin: 8
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    width: 54
+                                                    height: 20
+                                                    radius: 10
+                                                    color: "#E3D0D5"
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: "Album"
+                                                        color: "#7A2438"
+                                                        font.pixelSize: 10
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        Repeater {
+                                            model: compilations
+
+                                            Rectangle {
+                                                required property var modelData
+                                                width: albumCol.width
+                                                height: 36
+                                                radius: 6
+                                                color: compHover.containsMouse ? "#FAF6F0" : "transparent"
+
+                                                MouseArea {
+                                                    id: compHover
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: console.log("Open compilation:", modelData.id, modelData.nume)
+                                                }
+
+                                                Text {
+                                                    anchors.left: parent.left
+                                                    anchors.leftMargin: 8
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    text: modelData.nume
+                                                    color: "#2A0D16"
+                                                    font.pixelSize: 13
+                                                    width: parent.width - 90
+                                                    elide: Text.ElideRight
+                                                }
+
+                                                Rectangle {
+                                                    anchors.right: parent.right
+                                                    anchors.rightMargin: 8
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    width: 72
+                                                    height: 20
+                                                    radius: 10
+                                                    color: "#DAE0D0"
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: "Compilatie"
+                                                        color: "#3A4A2C"
+                                                        font.pixelSize: 10
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+
+                            ///Observatii panel
+                            Rectangle {
+                                width: parent.width - 70
+                                height: obsContent.height + 28
+                                radius: 10
+                                color: "#ffffff"
+                                border.color: "#E3D5C8"
+                                border.width: 1
+
+                                visible: piesaDetailRoot.editing || (piesa.observatii ? true : false)
+
+                                Item {
+                                    id: obsContent
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.top: parent.top
+                                    anchors.margins: 14
+
+                                    height: (piesaDetailRoot.editing ? obsEditBox.height : obsDisplay.height) + 20
+
+                                    Text {
+                                        id: obsLabel
+                                        text: "OBSERVATII"
+                                        color: "#8A6B70"
+                                        font.pixelSize: 10
+                                        font.letterSpacing: 0.5
+                                    }
+
+                                    ///VIEW MODE
+                                    Text {
+                                        id: obsDisplay
+                                        anchors.top: obsLabel.bottom
+                                        anchors.topMargin: 10
+                                        width: parent.width
+                                        text: piesa.observatii ? piesa.observatii : ""
+                                        color: "#6E5058"
+                                        font.pixelSize: 13
+                                        wrapMode: Text.WordWrap
+                                        opacity: piesaDetailRoot.editing ? 0 : 1
+                                        visible: opacity > 0
+                                        Behavior on opacity {
+                                            NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
+                                        }
+                                    }
+
+                                    ///EDIT MODE
+                                    Rectangle {
+                                        id: obsEditBox
+                                        anchors.top: obsLabel.bottom
+                                        anchors.topMargin: 10
+                                        width: parent.width
+                                        height: 70
+                                        radius: 7
+                                        color: "#ffffff"
+                                        border.color: "#A04A5E"
+                                        border.width: 1
+                                        opacity: piesaDetailRoot.editing ? 1 : 0
+                                        visible: opacity > 0
+                                        Behavior on opacity {
+                                            NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
+                                        }
+
+                                        TextArea {
+                                            anchors.fill: parent
+                                            anchors.margins: 6
+                                            text: piesaDetailRoot.editObservatii
+                                            font.pixelSize: 13
+                                            color: "#2A0D16"
+                                            wrapMode: TextArea.Wrap
+                                            background: null
+                                            enabled: piesaDetailRoot.editing
+                                            onTextChanged: piesaDetailRoot.editObservatii = text
+                                        }
+                                    }
+                                }
+                            }
+
+
+
+
+
                         }
                     }
                 }

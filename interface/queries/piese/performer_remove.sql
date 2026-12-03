@@ -1,0 +1,1 @@
+DELETE FROM Piese_Persoane WHERE id = $1;

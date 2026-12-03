@@ -1,0 +1,1 @@
+DELETE FROM Piese WHERE id = $1;

@@ -52,8 +52,8 @@ class ColaboratorRepository : public Repository {
             return executeParams("artisti/artist_set_active", QStringList { QString::number(id) });
         }
 
-        Q_INVOKABLE bool updateArtist(int id, const QString &nume, const QString &cui, const QString &adresa, const QString & observatii) {
-            return executeParams("artisti/update_artist", QStringList {QString::number(id), nume, cui, adresa, observatii});
+        Q_INVOKABLE bool updateArtist(int id, const QString &nume, const QString &adresa, const QString & observatii) {
+            return executeParams("artisti/update_artist", QStringList {QString::number(id), nume, adresa, observatii});
         }
 
         Q_INVOKABLE QVariantList getDependencies(int id) {

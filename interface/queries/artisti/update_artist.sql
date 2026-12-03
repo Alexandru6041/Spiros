@@ -1,6 +1,5 @@
 UPDATE parti SET
-	nume = $2,
-	cui = NULLIF($3, ''),
-	adresa = NULLIF($4, ''),
-	observatii = NULLIF($5, '')
+        nume = $2,
+	adresa = NULLIF($3, ''),
+	observatii = NULLIF($4, '')
 WHERE id = $1

@@ -46,6 +46,10 @@ qt_add_qml_module(appinterface
             icons/svgs/regular/eye-slash.svg
             icons/svgs/solid/exclamation-triangle.svg
 
+            icons/platforms/applemusic.svg
+            icons/platforms/spotify.svg
+            icons/platforms/youtube.svg
+
 
             queries/artisti/count_artisti.sql
             queries/artisti/list_colaboratori.sql
@@ -70,6 +74,23 @@ qt_add_qml_module(appinterface
 
 
             queries/piese/count_piese.sql
+            queries/piese/delete_orphaned_by_artist.sql
+            queries/piese/list_piese.sql
+            queries/piese/piese_stats.sql
+            queries/piese/platforme_filtru.sql
+            queries/piese/piesa_info.sql
+            queries/piese/piesa_performers.sql
+            queries/piese/piesa_distribution.sql
+            queries/piese/piesa_contracts.sql
+            queries/piese/piesa_albums.sql
+            queries/piese/piesa_compilations.sql
+            queries/piese/piesa_eligible_persons.sql
+            queries/piese/piesa_person_aliases.sql
+            queries/piese/performer_add.sql
+            queries/piese/performer_remove.sql
+            queries/piese/distribution_set.sql
+            queries/piese/update_piesa.sql
+            queries/piese/delete_piesa.sql
 
             queries/platforme/top_platforms.sql
 
