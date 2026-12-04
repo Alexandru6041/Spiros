@@ -8,7 +8,7 @@ SpirosApp is two things at once: a clean, usable tool for running the day-to-day
 
 This README has two halves. The first walks through the app as you'd actually use it. The second opens it up and shows how it's built, all the way down to the bytes on the wire.
 
-[Walk through the app](#a-walk-through-the-app) · [Under the hood](#under-the-hood) · [Build & run](#build--run) · [Status](#status--roadmap)
+[Walk through the app](#a-walk-through-the-app) · [Under the hood](#under-the-hood) · [Build & run](#the-build--run) · [Status](#the-status--roadmap)
 
 ![Dashboard](docs/screenshots/dashboard.png)
 
