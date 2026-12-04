@@ -70,7 +70,7 @@ Everything moves with small transitions,  nothing snaps and the whole app shares
 
 # Under the hood.
 
-The part worth reading the source for. SpirosApp reaches PostgreSQL with **no `libpq`, no database library of any kind** — it implements the protocol itself.
+The part worth reading the source for. SpirosApp reaches PostgreSQL with **no `libpq`, no database library of any kind**, it implements the protocol itself.
 
 ## The Architecture.
 
@@ -186,10 +186,10 @@ Working today:
 - ✅ **Piese** — full catalog and per-song detail (credits, distribution editing, contract/album/compilation links)
 
 Coming Up:
-- ⬜ **Contracte** — dedicated contracts view
-- ⬜ **Distribuție** — label-wide distribution board
-- ⬜ Biometric unlock (Touch ID)
-- ⬜ Security hardening — TLS, zeroing credential buffers, constant-time comparisons
+- **Contracte** — dedicated contracts view
+- **Distribuție** — label-wide dtribution board
+- Biometric unlock (Touch ID)
+- Security hardening. TLS, zeroing credential buffers, constant-time comparisons
 
 ---
 
