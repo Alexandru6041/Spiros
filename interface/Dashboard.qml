@@ -4114,8 +4114,8 @@ Item {
                                     Repeater {
                                         model: [
                                             {label: "Toate", value: ""},
-                                            {label: "Acoperite", value: "acoperite"},
-                                            {label: "Neacoperite", value: "neacoperite"}
+                                            {label: "Contract valabil", value: "acoperite"},
+                                            {label: "Fara contract", value: "neacoperite"}
                                         ]
 
                                         Rectangle {
