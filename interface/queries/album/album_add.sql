@@ -1,0 +1,1 @@
+INSERT INTO album (nume, data_lansare) VALUES ($1, NULLIF($2, '')) RETURNING id

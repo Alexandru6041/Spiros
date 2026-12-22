@@ -41,6 +41,16 @@ Window {
         database: db
     }
 
+    AlbumRepository {
+        id: albumRepository
+        database: db
+    }
+
+    DistributieRepository {
+        id: distributieRepository
+        database: db
+    }
+
     Component {
         id: authComponent
 
@@ -62,6 +72,8 @@ Window {
             colaboratorRepo: colaboratorRepository
             pieseRepo: pieseRepository
             contractRepo: contractRepository
+            albumRepo: albumRepository
+            distributieRepo: distributieRepository
 
         }
     }

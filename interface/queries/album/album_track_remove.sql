@@ -1,0 +1,1 @@
+DELETE FROM album_piese WHERE album_id = $1 AND piesa_id = $2

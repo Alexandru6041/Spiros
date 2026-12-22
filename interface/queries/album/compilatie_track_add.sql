@@ -1,0 +1,1 @@
+INSERT INTO compilatii_piese (compilatie_id, piesa_id) VALUES ($1, $2)

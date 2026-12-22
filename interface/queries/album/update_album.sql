@@ -1,0 +1,1 @@
+UPDATE album SET nume = $2, data_lansare = NULLIF($3, ''), observatii = NULLIF($4, '') WHERE id = $1

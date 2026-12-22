@@ -1,0 +1,1 @@
+DELETE FROM compilatii_piese WHERE compilatie_id = $1 AND piesa_id = $2

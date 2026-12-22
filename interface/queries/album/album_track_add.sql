@@ -1,0 +1,1 @@
+INSERT INTO album_piese (album_id, piesa_id) VALUES ($1, $2)

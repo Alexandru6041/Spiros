@@ -1,0 +1,1 @@
+DELETE FROM album_persoane WHERE album_id = $1 AND parti_id = $2

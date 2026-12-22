@@ -1,0 +1,1 @@
+INSERT INTO compilatii (nume, data_lansare) VALUES ($1, NULLIF($2, '')) RETURNING id

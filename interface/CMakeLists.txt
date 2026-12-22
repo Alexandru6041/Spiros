@@ -13,8 +13,13 @@ if (EXISTS "${CMAKE_CURRENT_LIST_DIR}/importedcontent/CMakeLists.txt")
     add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/importedcontent)
 endif()
 
+set(MACOSX_BUNDLE_ICON_FILE spiros.icns)
+set(app_icon_macos "${CMAKE_CURRENT_SOURCE_DIR}/icons/app/spiros.icns")
+set_source_files_properties(${app_icon_macos} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
+
 qt_add_executable(appinterface
     main.cpp
+    ${app_icon_macos}
 )
 
 qt_add_qml_module(appinterface
@@ -36,6 +41,10 @@ qt_add_qml_module(appinterface
 
             repositories/contractrepository.h
 
+            repositories/albumrepository.h
+
+            repositories/distributierepository.h
+
 
             repositories/repository.h
             repositories/repository.cpp
@@ -49,6 +58,8 @@ qt_add_qml_module(appinterface
             icons/platforms/applemusic.svg
             icons/platforms/spotify.svg
             icons/platforms/youtube.svg
+
+            icons/app/spiros.png
 
 
             queries/artisti/count_artisti.sql
@@ -95,6 +106,38 @@ qt_add_qml_module(appinterface
             queries/platforme/top_platforms.sql
 
             queries/contracte/count_contracte.sql
+
+            queries/album/list_lansari.sql
+            queries/album/lansari_stats.sql
+            queries/album/album_add.sql
+            queries/album/compilatie_add.sql
+            queries/album/album_info.sql
+            queries/album/album_tracks.sql
+            queries/album/album_eligible_tracks.sql
+            queries/album/album_track_add.sql
+            queries/album/album_track_remove.sql
+            queries/album/album_artists.sql
+            queries/album/album_eligible_artists.sql
+            queries/album/album_artist_add.sql
+            queries/album/album_artist_remove.sql
+            queries/album/album_distribution.sql
+            queries/album/album_distribution_set.sql
+            queries/album/album_contracts.sql
+            queries/album/update_album.sql
+            queries/album/delete_album.sql
+            queries/album/compilatie_info.sql
+            queries/album/compilatie_tracks.sql
+            queries/album/compilatie_eligible_tracks.sql
+            queries/album/compilatie_track_add.sql
+            queries/album/compilatie_track_remove.sql
+            queries/album/compilatie_distribution.sql
+            queries/album/compilatie_distribution_set.sql
+            queries/album/compilatie_contracts.sql
+            queries/album/update_compilatie.sql
+            queries/album/delete_compilatie.sql
+
+            queries/distributie/list_distributie.sql
+            queries/distributie/distributie_counts.sql
 
 
 
